@@ -1,6 +1,6 @@
 import ts from "typescript";
 import type { CompileDiagnostic } from "../types.ts";
-import { collectImportRewrite, type ImportRewritePlan } from "./imports.ts";
+import { collectImportRewrite, type ImportRewritePlan, resolveRadixMemberName } from "./imports.ts";
 
 const JSX_ATTR_RENAMES: Readonly<Record<string, string>> = {
   className: "class",
@@ -8,6 +8,16 @@ const JSX_ATTR_RENAMES: Readonly<Record<string, string>> = {
   readOnly: "readonly",
   tabIndex: "tabindex",
   onChange: "onInput",
+};
+
+const HTML_ATTR_TAG_MAP: Readonly<Record<string, string>> = {
+  HTMLAttributes: "div",
+  ButtonHTMLAttributes: "button",
+  InputHTMLAttributes: "input",
+  TextareaHTMLAttributes: "textarea",
+  AnchorHTMLAttributes: "a",
+  LabelHTMLAttributes: "label",
+  SVGAttributes: "svg",
 };
 
 interface StateHookBinding {
@@ -83,7 +93,13 @@ export function transformShadcnSource(
       ts.isCallExpression(node.initializer)
     ) {
       const callee = node.initializer.expression;
-      const calleeName = ts.isIdentifier(callee) ? callee.text : "";
+      const calleeName = ts.isIdentifier(callee)
+        ? callee.text
+        : ts.isPropertyAccessExpression(callee) &&
+            ts.isIdentifier(callee.expression) &&
+            callee.expression.text === "React"
+          ? callee.name.text
+          : "";
       if (calleeName === "useState" && node.name.elements.length >= 2) {
         const first = node.name.elements[0];
         const second = node.name.elements[1];
@@ -117,16 +133,11 @@ export function transformShadcnSource(
         const ns = tagName.expression.text;
         const spec = plan.radixAliases.get(ns);
         if (spec) {
-          const prop = tagName.name.text;
-          if (prop === "Root") {
-            if (spec.includes("dialog")) return f.createIdentifier("Dialog");
-            if (spec.includes("tabs")) return f.createIdentifier("Tabs");
-            if (spec.includes("accordion")) return f.createIdentifier("Accordion");
-            if (spec.includes("select")) return f.createIdentifier("Select");
-            if (spec.includes("popover")) return f.createIdentifier("Popover");
+          const resolved = resolveRadixMemberName(spec, tagName.name.text);
+          if (!resolved.isIntrinsic) {
+            plan.runtimeImports.add(resolved.symbol);
           }
-          plan.runtimeImports.add(prop);
-          return f.createIdentifier(prop);
+          return f.createIdentifier(resolved.symbol);
         }
       }
       return tagName;
@@ -179,6 +190,13 @@ export function transformShadcnSource(
           : ts.isIdentifier(node.expression)
             ? node.expression.text
             : "";
+        const mappedTag = HTML_ATTR_TAG_MAP[exprText];
+        if (mappedTag) {
+          plan.runtimeTypeImports.add("ComponentProps");
+          return f.createExpressionWithTypeArguments(f.createIdentifier("ComponentProps"), [
+            f.createLiteralTypeNode(f.createStringLiteral(mappedTag)),
+          ]);
+        }
         if (
           (exprText === "ComponentProps" || exprText === "ComponentPropsWithoutRef") &&
           node.typeArguments &&
@@ -192,13 +210,27 @@ export function transformShadcnSource(
         }
       }
 
-      // Lower `React.ComponentProps<"button">` / `ComponentProps<"div">` -> `ComponentProps<"button">`
+      // Lower `React.ComponentProps<"button">`, `React.ComponentProps<typeof ...>`, `React.HTMLAttributes<...>`, `React.ReactNode`
       if (ts.isTypeReferenceNode(node)) {
         const typeName = ts.isQualifiedName(node.typeName)
           ? node.typeName.right.text
           : ts.isIdentifier(node.typeName)
             ? node.typeName.text
             : "";
+        if (typeName === "ReactNode") {
+          plan.velaTypeImports.add("Child");
+          return f.createTypeReferenceNode("Child");
+        }
+        if (typeName === "ElementRef") {
+          return f.createTypeReferenceNode("HTMLElement");
+        }
+        const mappedTag = HTML_ATTR_TAG_MAP[typeName];
+        if (mappedTag) {
+          plan.runtimeTypeImports.add("ComponentProps");
+          return f.createTypeReferenceNode(f.createIdentifier("ComponentProps"), [
+            f.createLiteralTypeNode(f.createStringLiteral(mappedTag)),
+          ]);
+        }
         if (
           (typeName === "ComponentProps" || typeName === "ComponentPropsWithoutRef") &&
           node.typeArguments &&
@@ -209,10 +241,8 @@ export function transformShadcnSource(
             plan.runtimeTypeImports.add("ComponentProps");
             return f.createTypeReferenceNode(f.createIdentifier("ComponentProps"), [arg]);
           }
-          return f.createTypeReferenceNode("Record", [
-            f.createKeywordTypeNode(ts.SyntaxKind.StringKeyword),
-            f.createKeywordTypeNode(ts.SyntaxKind.UnknownKeyword),
-          ]);
+          plan.runtimeTypeImports.add("AnyComponentProps");
+          return f.createTypeReferenceNode("AnyComponentProps");
         }
       }
 
@@ -320,72 +350,94 @@ export function transformShadcnSource(
         }
       }
 
-      // Lower `setX(val)` -> `x.set(val)`
-      if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
-        const stateName = setterToState.get(node.expression.text);
-        if (stateName) {
-          const visitedArgs = node.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression);
-          return f.createCallExpression(
-            f.createPropertyAccessExpression(f.createIdentifier(stateName), f.createIdentifier("set")),
-            undefined,
-            visitedArgs,
-          );
-        }
+      // Lower `setX(val)` and React hooks (`useMemo`, `useEffect`, `useLayoutEffect`, `useCallback`, `useRef`, `useId`, `React.*`)
+      if (ts.isCallExpression(node)) {
+        const hookName = ts.isIdentifier(node.expression)
+          ? node.expression.text
+          : ts.isPropertyAccessExpression(node.expression) &&
+              ts.isIdentifier(node.expression.expression) &&
+              node.expression.expression.text === "React"
+            ? node.expression.name.text
+            : "";
 
-        // Lower `useMemo(() => expr, deps)` -> `computed(() => expr)`
-        if (node.expression.text === "useMemo" && node.arguments.length >= 1) {
-          convertedHooks.push("useMemo->computed");
-          plan.velaImports.add("computed");
-          const fnArg = ts.visitNode(node.arguments[0], visit) as ts.Expression;
-          return f.createCallExpression(f.createIdentifier("computed"), undefined, [fnArg]);
-        }
-
-        // Lower `useEffect(fn, [])` -> `onMount(fn)` or `useEffect(fn, [deps])` -> `effect(fn)`
-        if (node.expression.text === "useEffect" && node.arguments.length >= 1) {
-          const fnArg = ts.visitNode(node.arguments[0], visit) as ts.Expression;
-          const depsArg = node.arguments[1];
-          const isEmptyDeps =
-            depsArg !== undefined && ts.isArrayLiteralExpression(depsArg) && depsArg.elements.length === 0;
-          if (isEmptyDeps) {
-            convertedHooks.push("useEffect->onMount");
-            plan.velaImports.add("onMount");
-            return f.createCallExpression(f.createIdentifier("onMount"), undefined, [fnArg]);
+        if (hookName) {
+          const stateName = setterToState.get(hookName);
+          if (stateName) {
+            const visitedArgs = node.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression);
+            return f.createCallExpression(
+              f.createPropertyAccessExpression(f.createIdentifier(stateName), f.createIdentifier("set")),
+              undefined,
+              visitedArgs,
+            );
           }
-          convertedHooks.push("useEffect->effect");
-          plan.velaImports.add("effect");
-          return f.createCallExpression(f.createIdentifier("effect"), undefined, [fnArg]);
-        }
 
-        // Lower `useId()` -> `useStableId()`
-        if (node.expression.text === "useId") {
-          convertedHooks.push("useId->useStableId");
-          plan.velaUiImports.add("useStableId");
-          return f.createCallExpression(f.createIdentifier("useStableId"), undefined, []);
+          if (hookName === "useMemo" && node.arguments.length >= 1) {
+            convertedHooks.push("useMemo->computed");
+            plan.velaImports.add("computed");
+            const fnArg = ts.visitNode(node.arguments[0], visit) as ts.Expression;
+            return f.createCallExpression(f.createIdentifier("computed"), undefined, [fnArg]);
+          }
+
+          if ((hookName === "useEffect" || hookName === "useLayoutEffect") && node.arguments.length >= 1) {
+            const fnArg = ts.visitNode(node.arguments[0], visit) as ts.Expression;
+            const depsArg = node.arguments[1];
+            const isEmptyDeps =
+              depsArg !== undefined &&
+              ts.isArrayLiteralExpression(depsArg) &&
+              depsArg.elements.length === 0;
+            if (isEmptyDeps) {
+              convertedHooks.push(`${hookName}->onMount`);
+              plan.velaImports.add("onMount");
+              return f.createCallExpression(f.createIdentifier("onMount"), undefined, [fnArg]);
+            }
+            convertedHooks.push(`${hookName}->effect`);
+            plan.velaImports.add("effect");
+            return f.createCallExpression(f.createIdentifier("effect"), undefined, [fnArg]);
+          }
+
+          if (hookName === "useCallback" && node.arguments.length >= 1) {
+            convertedHooks.push("useCallback->identity");
+            return ts.visitNode(node.arguments[0], visit) as ts.Expression;
+          }
+
+          if (hookName === "useRef") {
+            convertedHooks.push("useRef->refObject");
+            const initArg = node.arguments[0]
+              ? (ts.visitNode(node.arguments[0], visit) as ts.Expression)
+              : f.createIdentifier("undefined");
+            return f.createObjectLiteralExpression([f.createPropertyAssignment("current", initArg)], false);
+          }
+
+          if (hookName === "useId") {
+            convertedHooks.push("useId->useStableId");
+            plan.velaUiImports.add("useStableId");
+            return f.createCallExpression(f.createIdentifier("useStableId"), undefined, []);
+          }
+
+          if (
+            ts.isPropertyAccessExpression(node.expression) &&
+            (hookName === "createContext" || hookName === "useContext")
+          ) {
+            plan.velaImports.add(hookName);
+            const visitedArgs = node.arguments.map((a) => ts.visitNode(a, visit) as ts.Expression);
+            return f.createCallExpression(f.createIdentifier(hookName), node.typeArguments, visitedArgs);
+          }
         }
       }
 
-      // Unwrap `React.forwardRef(...)` when callee is PropertyAccessExpression
+      // Rewrite `<RadixAlias>.<Member>` value references (e.g. `DialogPrimitive.Trigger`)
       if (
-        ts.isCallExpression(node) &&
-        ts.isPropertyAccessExpression(node.expression) &&
-        node.expression.name.text === "forwardRef" &&
-        node.arguments.length >= 1
+        ts.isPropertyAccessExpression(node) &&
+        ts.isIdentifier(node.expression) &&
+        plan.radixAliases.has(node.expression.text)
       ) {
-        const inner = node.arguments[0];
-        if (inner && (ts.isArrowFunction(inner) || ts.isFunctionExpression(inner))) {
-          const firstParam = inner.parameters[0];
-          const cleanParams = firstParam
-            ? [ts.visitNode(firstParam, visit) as ts.ParameterDeclaration]
-            : [];
-          const cleanBody = ts.visitNode(inner.body, visit) as ts.ConciseBody;
-          return f.createArrowFunction(
-            undefined,
-            undefined,
-            cleanParams,
-            undefined,
-            f.createToken(ts.SyntaxKind.EqualsGreaterThanToken),
-            cleanBody,
-          );
+        const spec = plan.radixAliases.get(node.expression.text);
+        if (spec) {
+          const resolved = resolveRadixMemberName(spec, node.name.text);
+          if (!resolved.isIntrinsic) {
+            plan.runtimeImports.add(resolved.symbol);
+          }
+          return f.createIdentifier(resolved.symbol);
         }
       }
 

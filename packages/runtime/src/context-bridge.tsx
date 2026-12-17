@@ -178,6 +178,47 @@ export function DialogClose(props: {
   );
 }
 
+/** Portal wrapper for {@link Dialog}. */
+export function DialogPortal(props: { readonly children?: Child }): Child {
+  return (
+    <div data-slot="dialog-portal" style="display:contents">
+      {props.children}
+    </div>
+  );
+}
+
+/** Backdrop overlay for {@link Dialog}. */
+export function DialogOverlay(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  const ctrl = useContext(DialogCtx);
+  return (
+    <div
+      data-slot="dialog-overlay"
+      data-state={ctrl?.open() ? "open" : "closed"}
+      class={cn("fixed inset-0 z-50 bg-black/50", props.class)}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/** Footer layout container for {@link Dialog}. */
+export function DialogFooter(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  return (
+    <div
+      data-slot="dialog-footer"
+      class={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", props.class)}
+    >
+      {props.children}
+    </div>
+  );
+}
+
 /* -------------------------------------------------------------------------- */
 /*                                    Tabs                                    */
 /* -------------------------------------------------------------------------- */
@@ -496,6 +537,66 @@ export function SelectItem(props: {
         "relative flex w-full cursor-pointer select-none items-center rounded-sm py-1.5 px-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
         props.class,
       )}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/** Option group container inside {@link SelectContent}. */
+export function SelectGroup(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  return (
+    // biome-ignore lint/a11y/useSemanticElements: WAI-ARIA listbox option group
+    <div role="group" data-slot="select-group" class={props.class}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Group label inside {@link SelectGroup}. */
+export function SelectLabel(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  return (
+    <div data-slot="select-label" class={cn("px-2 py-1.5 text-xs text-muted-foreground", props.class)}>
+      {props.children}
+    </div>
+  );
+}
+
+/** Visual separator inside {@link SelectContent}. */
+export function SelectSeparator(props: { readonly class?: string | undefined }): Child {
+  return <hr data-slot="select-separator" class={cn("-mx-1 my-1 h-px border-0 bg-border", props.class)} />;
+}
+
+/** Scroll-up affordance for {@link SelectContent}. */
+export function SelectScrollUpButton(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  return (
+    <div
+      data-slot="select-scroll-up-button"
+      class={cn("flex cursor-default items-center justify-center py-1", props.class)}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+/** Scroll-down affordance for {@link SelectContent}. */
+export function SelectScrollDownButton(props: {
+  readonly class?: string | undefined;
+  readonly children?: Child;
+}): Child {
+  return (
+    <div
+      data-slot="select-scroll-down-button"
+      class={cn("flex cursor-default items-center justify-center py-1", props.class)}
     >
       {props.children}
     </div>

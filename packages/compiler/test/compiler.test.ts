@@ -92,4 +92,38 @@ describe("@vela/shadcn-compiler", () => {
     expect(compiled.convertedHooks).toContain("useEffect->effect");
     expect(compiled.convertedHooks).toContain("useId->useStableId");
   });
+
+  it("lowers SwitchPrimitive, useCallback, useRef, and React.HTMLAttributes into Vela TSX", () => {
+    const src = `
+      import * as React from "react";
+      import * as SwitchPrimitive from "@radix-ui/react-switch";
+      export interface SwitchBoxProps extends React.HTMLAttributes<HTMLDivElement> {
+        checked?: boolean;
+      }
+      export function SwitchBox({ className, checked }: SwitchBoxProps) {
+        const ref = React.useRef<HTMLDivElement | null>(null);
+        const onToggle = React.useCallback(() => Boolean(ref.current), []);
+        return (
+          <div ref={ref} className={className} onClick={onToggle}>
+            <SwitchPrimitive.Root checked={checked}>
+              <SwitchPrimitive.Thumb />
+            </SwitchPrimitive.Root>
+          </div>
+        );
+      }
+    `;
+    const compiled = compileShadcnComponent(src, {
+      filename: "switch-box.tsx",
+      validateWithVela(code, filename) {
+        transform(code, { target: "client", filename, dev: false });
+        transform(code, { target: "server", filename, dev: false });
+      },
+    });
+    expect(compiled.code).toContain("<Switch");
+    expect(compiled.code).toContain("<span");
+    expect(compiled.code).toContain('ComponentProps<"div">');
+    expect(compiled.code).toContain("{ current: null }");
+    expect(compiled.convertedHooks).toContain("useCallback->identity");
+    expect(compiled.convertedHooks).toContain("useRef->refObject");
+  });
 });
