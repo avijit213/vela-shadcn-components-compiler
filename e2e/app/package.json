@@ -1,0 +1,22 @@
+{
+  "name": "@vela/shadcn-e2e-app",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vela dev --port 5700",
+    "build": "vela build",
+    "start": "vela start --port 5700"
+  },
+  "dependencies": {
+    "@vela/shadcn-runtime": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "vela": "link:../../../vela/packages/vela"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@vela/cli": "link:../../../vela/packages/tooling/cli",
+    "tailwindcss": "4.3.3",
+    "vite": "8.3.5"
+  }
+}

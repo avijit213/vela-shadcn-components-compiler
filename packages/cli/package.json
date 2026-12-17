@@ -1,0 +1,21 @@
+{
+  "name": "@vela/shadcn-cli",
+  "version": "0.1.0",
+  "type": "module",
+  "bin": {
+    "vela-shadcn": "./bin/vela-shadcn.mjs"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:typescript --external:esbuild --external:@babel/core --outfile=dist/index.mjs"
+  },
+  "dependencies": {
+    "@vela/shadcn-compiler": "workspace:*",
+    "@vela/shadcn-registry": "workspace:*"
+  },
+  "devDependencies": {
+    "@vela/compiler": "link:../../../vela/packages/compiler/compiler"
+  }
+}

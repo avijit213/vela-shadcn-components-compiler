@@ -1,0 +1,16 @@
+{
+  "name": "@vela/shadcn-compiler",
+  "version": "0.1.0",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@vela/compiler": "link:../../../vela/packages/compiler/compiler",
+    "typescript": "5.9.3"
+  }
+}

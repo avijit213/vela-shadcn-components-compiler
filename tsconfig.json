@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": [
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
+    "packages/*/test/**/*.ts",
+    "e2e/specs/**/*.ts",
+    "types/**/*.d.ts",
+    "vitest.config.ts",
+    "playwright.config.ts"
+  ]
+}
