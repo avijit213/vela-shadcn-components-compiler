@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Format, Strict Lint, Typecheck, Unit & E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout vela-shadcn-components-compiler
+        uses: actions/checkout@v4
+        with:
+          path: vela-shadcn-components-compiler
+
+      - name: Checkout sibling vela repository
+        id: checkout-vela
+        uses: actions/checkout@v4
+        with:
+          repository: avijit213/vela
+          ref: feat/v2-framework-platform
+          path: vela
+        continue-on-error: true
+
+      - name: Fallback to vela main if feature branch is merged
+        if: steps.checkout-vela.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          repository: avijit213/vela
+          ref: main
+          path: vela
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 9.12.3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: vela-shadcn-components-compiler/pnpm-lock.yaml
+
+      - name: Install vela dependencies
+        working-directory: vela
+        run: pnpm install --frozen-lockfile
+
+      - name: Install compiler dependencies
+        working-directory: vela-shadcn-components-compiler
+        run: pnpm install --frozen-lockfile
+
+      - name: Format check, strict lint, typecheck, build & unit tests
+        working-directory: vela-shadcn-components-compiler
+        run: pnpm verify
+
+      - name: Build E2E Vela + Tailwind v4 app
+        working-directory: vela-shadcn-components-compiler
+        run: pnpm -C e2e/app build
+
+      - name: Install Playwright Chromium
+        working-directory: vela-shadcn-components-compiler
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run Playwright E2E + axe-core a11y tests
+        working-directory: vela-shadcn-components-compiler
+        run: pnpm test:e2e
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: vela-shadcn-components-compiler/playwright-report
+          retention-days: 7
