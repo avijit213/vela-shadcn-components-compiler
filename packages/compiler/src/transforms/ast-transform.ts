@@ -1,9 +1,19 @@
 import ts from "typescript";
 import type { CompileDiagnostic } from "../types.ts";
-import { lowerHookOrSetterCall, scanStateHooks, unwrapForwardRef } from "./hooks-lower.ts";
-import { collectImportRewrite, type ImportRewritePlan, resolveRadixMemberName } from "./imports.ts";
-import { JSX_ATTR_RENAMES } from "./maps.ts";
-import { lowerHeritageType, lowerTypeReference } from "./types-lower.ts";
+import { scanStateHooks } from "./hooks-lower.ts";
+import { collectImportRewrite, type ImportRewritePlan } from "./imports.ts";
+import { runRulePipeline, type TransformContext } from "./pipeline.ts";
+import { directivesAndImportsRule } from "./rules/directives-and-imports.ts";
+import { hooksAndStateRule } from "./rules/hooks-and-state.ts";
+import { jsxAndPrimitivesRule } from "./rules/jsx-and-primitives.ts";
+import { typesRule } from "./rules/types.ts";
+
+const DEFAULT_RULES = [
+  directivesAndImportsRule,
+  typesRule,
+  hooksAndStateRule,
+  jsxAndPrimitivesRule,
+] as const;
 
 function buildImportHeader(plan: ImportRewritePlan, runtimeImport: string): string {
   const lines: string[] = [];
@@ -28,7 +38,7 @@ function buildImportHeader(plan: ImportRewritePlan, runtimeImport: string): stri
 }
 
 /**
- * Transforms a React/shadcn TypeScript/JSX AST into idiomatic Vela TSX.
+ * Transforms a React/shadcn TypeScript/JSX AST into idiomatic Vela TSX using a composable rule pipeline.
  */
 export function transformShadcnSource(
   sourceText: string,
@@ -77,193 +87,18 @@ export function transformShadcnSource(
   const convertedHooks: string[] = [];
 
   const transformer: ts.TransformerFactory<ts.SourceFile> = (context) => {
-    const f = context.factory;
-
-    const mapTagName = (tagName: ts.JsxTagNameExpression): ts.JsxTagNameExpression => {
-      if (ts.isIdentifier(tagName)) {
-        const renamed = plan.lucideRenames.get(tagName.text);
-        if (renamed) return f.createIdentifier(renamed);
-      }
-      if (ts.isPropertyAccessExpression(tagName) && ts.isIdentifier(tagName.expression)) {
-        const spec = plan.radixAliases.get(tagName.expression.text);
-        if (spec) {
-          const resolved = resolveRadixMemberName(spec, tagName.name.text);
-          if (!resolved.isIntrinsic) plan.runtimeImports.add(resolved.symbol);
-          return f.createIdentifier(resolved.symbol);
-        }
-      }
-      return tagName;
-    };
-
     const visit = (node: ts.Node): ts.Node | undefined => {
-      if (
-        ts.isExpressionStatement(node) &&
-        ts.isStringLiteral(node.expression) &&
-        (node.expression.text === "use client" || node.expression.text === "use server")
-      ) {
-        return undefined;
-      }
-
-      if (ts.isImportDeclaration(node) && ts.isStringLiteral(node.moduleSpecifier)) {
-        if (plan.rewrittenSpecifiers.includes(node.moduleSpecifier.text)) return undefined;
-      }
-
-      if (
-        ts.isExportDeclaration(node) &&
-        node.moduleSpecifier &&
-        ts.isStringLiteral(node.moduleSpecifier)
-      ) {
-        const spec = node.moduleSpecifier.text;
-        if (
-          spec.startsWith("@radix-ui/react-") ||
-          spec.startsWith("@base-ui/react") ||
-          spec === "lucide-react"
-        ) {
-          plan.rewrittenSpecifiers.push(spec);
-          return f.updateExportDeclaration(
-            node,
-            node.modifiers,
-            node.isTypeOnly,
-            node.exportClause,
-            f.createStringLiteral(runtimeImport),
-            node.attributes,
-          );
-        }
-      }
-
-      if (ts.isExpressionWithTypeArguments(node)) {
-        const lowered = lowerHeritageType(f, node, plan);
-        if (lowered) return lowered;
-      }
-
-      if (ts.isTypeReferenceNode(node)) {
-        const lowered = lowerTypeReference(f, node, plan);
-        if (lowered) return lowered;
-      }
-
-      if (ts.isVariableStatement(node) && node.declarationList.declarations.length === 1) {
-        const decl = node.declarationList.declarations[0];
-        if (
-          decl &&
-          ts.isArrayBindingPattern(decl.name) &&
-          decl.initializer &&
-          ts.isCallExpression(decl.initializer)
-        ) {
-          const first = decl.name.elements[0];
-          if (
-            first &&
-            ts.isBindingElement(first) &&
-            ts.isIdentifier(first.name) &&
-            stateBindings.has(first.name.text)
-          ) {
-            convertedHooks.push("useState->signal");
-            plan.velaImports.add("signal");
-            const visitedArgs = decl.initializer.arguments.map(
-              (a) => ts.visitNode(a, visit) as ts.Expression,
-            );
-            return f.createVariableStatement(
-              node.modifiers,
-              f.createVariableDeclarationList(
-                [
-                  f.createVariableDeclaration(
-                    f.createIdentifier(first.name.text),
-                    undefined,
-                    undefined,
-                    f.createCallExpression(
-                      f.createIdentifier("signal"),
-                      decl.initializer.typeArguments,
-                      visitedArgs,
-                    ),
-                  ),
-                ],
-                ts.NodeFlags.Const,
-              ),
-            );
-          }
-        }
-      }
-
-      if (
-        ts.isConditionalExpression(node) &&
-        ts.isIdentifier(node.whenTrue) &&
-        node.whenTrue.text === "Slot" &&
-        ts.isStringLiteral(node.whenFalse)
-      ) {
-        plan.runtimeImports.add("Primitive");
-        return f.updateConditionalExpression(
-          node,
-          ts.visitNode(node.condition, visit) as ts.Expression,
-          node.questionToken,
-          node.whenTrue,
-          node.colonToken,
-          f.createPropertyAccessExpression(
-            f.createIdentifier("Primitive"),
-            f.createIdentifier(node.whenFalse.text),
-          ),
-        );
-      }
-
-      if (ts.isCallExpression(node)) {
-        const unwrapped = unwrapForwardRef(f, node, visit);
-        if (unwrapped) return unwrapped;
-        const loweredCall = lowerHookOrSetterCall(f, node, setterToState, plan, convertedHooks, visit);
-        if (loweredCall) return loweredCall;
-      }
-
-      if (
-        ts.isPropertyAccessExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        plan.radixAliases.has(node.expression.text)
-      ) {
-        const spec = plan.radixAliases.get(node.expression.text);
-        if (spec) {
-          const resolved = resolveRadixMemberName(spec, node.name.text);
-          if (!resolved.isIntrinsic) plan.runtimeImports.add(resolved.symbol);
-          return f.createIdentifier(resolved.symbol);
-        }
-      }
-
-      if (ts.isIdentifier(node) && stateBindings.has(node.text)) {
-        const p = node.parent;
-        const isDeclName =
-          (ts.isVariableDeclaration(p) && p.name === node) ||
-          (ts.isBindingElement(p) && p.name === node) ||
-          (ts.isPropertyAccessExpression(p) && p.name === node) ||
-          (ts.isJsxAttribute(p) && p.name === node) ||
-          (ts.isPropertyAssignment(p) && p.name === node);
-        if (!isDeclName) return f.createCallExpression(f.createIdentifier(node.text), undefined, []);
-      }
-
-      if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
-        const renamed = JSX_ATTR_RENAMES[node.name.text];
-        if (renamed) {
-          const nextInit = node.initializer
-            ? (ts.visitNode(node.initializer, visit) as ts.JsxAttributeValue)
-            : undefined;
-          return f.createJsxAttribute(f.createIdentifier(renamed), nextInit);
-        }
-      }
-
-      if (ts.isJsxOpeningElement(node)) {
-        return f.updateJsxOpeningElement(
-          node,
-          mapTagName(node.tagName),
-          node.typeArguments,
-          ts.visitNode(node.attributes, visit) as ts.JsxAttributes,
-        );
-      }
-      if (ts.isJsxSelfClosingElement(node)) {
-        return f.updateJsxSelfClosingElement(
-          node,
-          mapTagName(node.tagName),
-          node.typeArguments,
-          ts.visitNode(node.attributes, visit) as ts.JsxAttributes,
-        );
-      }
-      if (ts.isJsxClosingElement(node)) {
-        return f.updateJsxClosingElement(node, mapTagName(node.tagName));
-      }
-
+      const ctx: TransformContext = {
+        factory: context.factory,
+        plan,
+        runtimeImport,
+        stateBindings,
+        setterToState,
+        convertedHooks,
+        visit,
+      };
+      const result = runRulePipeline(node, ctx, DEFAULT_RULES);
+      if (result.handled) return result.node;
       return ts.visitEachChild(node, visit, context);
     };
 
@@ -273,7 +108,7 @@ export function transformShadcnSource(
         const visited = visit(stmt);
         if (visited !== undefined) statements.push(visited as ts.Statement);
       }
-      return f.updateSourceFile(sf, statements);
+      return context.factory.updateSourceFile(sf, statements);
     };
   };
 

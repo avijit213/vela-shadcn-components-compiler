@@ -1,6 +1,6 @@
-import { type Child, createContext, Provider, signal, useContext } from "vela";
+import { type Child, createContext, Provider, useContext } from "vela";
 import { cn } from "../cn.ts";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import { type CommonPrimitiveProps, useControlledValue } from "./shared.ts";
 
 /** Accessible `<label>` primitive compatible with `@radix-ui/react-label`. */
 export function Label(
@@ -29,23 +29,21 @@ export function Switch(
     readonly onCheckedChange?: ((checked: boolean) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.checked ?? props.defaultChecked ?? false);
-  const isChecked = () => (props.checked !== undefined ? props.checked : internal());
+  const state = useControlledValue(
+    () => props.checked,
+    props.defaultChecked ?? false,
+    props.onCheckedChange,
+  );
   return (
     <button
       type="button"
       role="switch"
-      aria-checked={isChecked() ? "true" : "false"}
+      aria-checked={state.get() ? "true" : "false"}
       aria-label={props["aria-label"]}
       disabled={props.disabled}
       data-slot={props["data-slot"] ?? "switch"}
-      data-state={isChecked() ? "checked" : "unchecked"}
-      onClick={() => {
-        if (props.disabled) return;
-        const next = !isChecked();
-        internal.set(next);
-        props.onCheckedChange?.(next);
-      }}
+      data-state={state.get() ? "checked" : "unchecked"}
+      onClick={() => !props.disabled && state.set(!state.get())}
       class={cn(
         "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
         props.class ?? props.className,
@@ -65,32 +63,30 @@ export function Checkbox(
     readonly onCheckedChange?: ((checked: boolean) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.checked === true || props.defaultChecked === true);
-  const isChecked = () => (props.checked !== undefined ? props.checked === true : internal());
+  const state = useControlledValue(
+    () => (props.checked !== undefined ? props.checked === true : undefined),
+    props.defaultChecked === true,
+    props.onCheckedChange,
+  );
   return (
     // biome-ignore lint/a11y/useSemanticElements: Radix-compatible button-backed checkbox primitive
     <button
       type="button"
       role="checkbox"
-      aria-checked={props.checked === "indeterminate" ? "mixed" : isChecked() ? "true" : "false"}
+      aria-checked={props.checked === "indeterminate" ? "mixed" : state.get() ? "true" : "false"}
       aria-label={props["aria-label"]}
       disabled={props.disabled}
       data-slot={props["data-slot"] ?? "checkbox"}
       data-state={
-        props.checked === "indeterminate" ? "indeterminate" : isChecked() ? "checked" : "unchecked"
+        props.checked === "indeterminate" ? "indeterminate" : state.get() ? "checked" : "unchecked"
       }
-      onClick={() => {
-        if (props.disabled) return;
-        const next = !isChecked();
-        internal.set(next);
-        props.onCheckedChange?.(next);
-      }}
+      onClick={() => !props.disabled && state.set(!state.get())}
       class={cn(
         "peer size-4 shrink-0 rounded-[4px] border border-input shadow-xs",
         props.class ?? props.className,
       )}
     >
-      {isChecked() ? props.children : null}
+      {state.get() ? props.children : null}
     </button>
   );
 }
@@ -108,16 +104,9 @@ export function RadioGroup(
     readonly onValueChange?: ((value: string) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.value ?? props.defaultValue ?? "");
-  const ctx = {
-    value: () => (props.value !== undefined ? props.value : internal()),
-    select: (v: string) => {
-      internal.set(v);
-      props.onValueChange?.(v);
-    },
-  };
+  const state = useControlledValue(() => props.value, props.defaultValue ?? "", props.onValueChange);
   return (
-    <Provider context={RadioCtx} value={ctx}>
+    <Provider context={RadioCtx} value={{ value: state.get, select: state.set }}>
       <div
         role="radiogroup"
         data-slot={props["data-slot"] ?? "radio-group"}
@@ -167,23 +156,23 @@ export function Slider(
     readonly onValueChange?: ((value: number[]) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.value?.[0] ?? props.defaultValue?.[0] ?? 0);
-  const current = () => props.value?.[0] ?? internal();
+  const state = useControlledValue(
+    () => props.value?.[0],
+    props.defaultValue?.[0] ?? 0,
+    (next) => props.onValueChange?.([next]),
+  );
   return (
     <input
       type="range"
       min={props.min ?? 0}
       max={props.max ?? 100}
       step={props.step ?? 1}
-      value={String(current())}
+      value={String(state.get())}
       aria-label={props["aria-label"] ?? "Slider"}
       data-slot={props["data-slot"] ?? "slider"}
       onInput={(e: Event) => {
-        const target = e.currentTarget;
-        if (target instanceof HTMLInputElement) {
-          const next = Number(target.value);
-          internal.set(next);
-          props.onValueChange?.([next]);
+        if (e.currentTarget instanceof HTMLInputElement) {
+          state.set(Number(e.currentTarget.value));
         }
       }}
       class={cn("w-full accent-primary", props.class ?? props.className)}
@@ -199,20 +188,19 @@ export function Toggle(
     readonly onPressedChange?: ((pressed: boolean) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.pressed ?? props.defaultPressed ?? false);
-  const isPressed = () => (props.pressed !== undefined ? props.pressed : internal());
+  const state = useControlledValue(
+    () => props.pressed,
+    props.defaultPressed ?? false,
+    props.onPressedChange,
+  );
   return (
     <button
       type="button"
-      aria-pressed={isPressed() ? "true" : "false"}
+      aria-pressed={state.get() ? "true" : "false"}
       aria-label={props["aria-label"]}
       data-slot={props["data-slot"] ?? "toggle"}
-      data-state={isPressed() ? "on" : "off"}
-      onClick={() => {
-        const next = !isPressed();
-        internal.set(next);
-        props.onPressedChange?.(next);
-      }}
+      data-state={state.get() ? "on" : "off"}
+      onClick={() => state.set(!state.get())}
       class={cn(
         "inline-flex items-center justify-center rounded-md text-sm font-medium",
         props.class ?? props.className,
@@ -233,16 +221,9 @@ export function ToggleGroup(
     readonly onValueChange?: ((value: string) => void) | undefined;
   },
 ): Child {
-  const internal = signal(props.value ?? props.defaultValue ?? "");
-  const ctx = {
-    value: () => (props.value !== undefined ? props.value : internal()),
-    toggle: (v: string) => {
-      internal.set(v);
-      props.onValueChange?.(v);
-    },
-  };
+  const state = useControlledValue(() => props.value, props.defaultValue ?? "", props.onValueChange);
   return (
-    <Provider context={ToggleGroupCtx} value={ctx}>
+    <Provider context={ToggleGroupCtx} value={{ value: state.get, toggle: state.set }}>
       {/* biome-ignore lint/a11y/useSemanticElements: Radix-compatible toggle group */}
       <div
         role="group"
