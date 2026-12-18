@@ -28,6 +28,7 @@ jobs:
           repository: avijit213/vela
           ref: feat/v2-framework-platform
           path: vela
+          token: ${{ secrets.VELA_REPO_TOKEN || github.token }}
         continue-on-error: true
 
       - name: Fallback to vela main if feature branch is merged
@@ -37,6 +38,7 @@ jobs:
           repository: avijit213/vela
           ref: main
           path: vela
+          token: ${{ secrets.VELA_REPO_TOKEN || github.token }}
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
