@@ -114,10 +114,11 @@ export default function DashboardPage(): Child {
       </header>
 
       <h2 class="sr-only">Workspace Overview</h2>
-      <Tabs itemIds={["team", "schedule"]} defaultValue="team">
+      <Tabs itemIds={["team", "schedule", "usage"]} defaultValue="team">
         <TabsList>
           <TabsTrigger value="team">Team Directory</TabsTrigger>
           <TabsTrigger value="schedule">Release Schedule</TabsTrigger>
+          <TabsTrigger value="usage">Usage Guide</TabsTrigger>
         </TabsList>
 
         <TabsContent value="team">
@@ -204,6 +205,31 @@ export default function DashboardPage(): Child {
                 initialMonth={new Date(2026, 0, 1)}
                 onSelect={(d) => toast.success(`Scheduled release for ${d.toDateString()}`)}
               />
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="usage">
+          <Card>
+            <CardHeader>
+              <CardTitle>How to Use in Your Vela App</CardTitle>
+              <CardDescription>
+                Install, compile, and render shadcn/ui components with zero React
+              </CardDescription>
+            </CardHeader>
+            <CardContent class="space-y-4 text-sm">
+              <div>
+                <p class="mb-2 font-medium">1. Initialize &amp; install components via CLI</p>
+                <pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs">
+                  {`vela-shadcn init\nvela-shadcn theme blue\nvela-shadcn add button badge card input dialog tabs select`}
+                </pre>
+              </div>
+              <div>
+                <p class="mb-2 font-medium">2. Import &amp; render in any Vela route</p>
+                <pre class="overflow-x-auto rounded-md bg-muted p-3 text-xs">
+                  {`import { Button } from "@/components/ui/button";\nimport { toast, Toaster } from "@vela/shadcn-runtime";\n\nexport default function Page() {\n  return <Button onClick={() => toast.success("Saved!")}>Save</Button>;\n}`}
+                </pre>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
