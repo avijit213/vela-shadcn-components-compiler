@@ -33,7 +33,12 @@ export default function ShadcnShowcasePage(): Child {
           <h1 class="text-2xl font-bold tracking-tight">Vela shadcn/ui Compiler E2E</h1>
           <p class="text-sm text-muted-foreground">Zero React runtime — compiled Vela TSX + Tailwind v4</p>
         </div>
-        <Badge variant="secondary">Compiled</Badge>
+        <div class="flex items-center gap-3">
+          <a href="/playground" class="text-sm underline">
+            Composites Playground
+          </a>
+          <Badge variant="secondary">Compiled</Badge>
+        </div>
       </header>
 
       <h2 class="sr-only">Component Demos</h2>

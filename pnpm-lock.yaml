@@ -64,6 +64,34 @@ importers:
         specifier: 8.3.5
         version: 8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)
 
+  examples/dashboard:
+    dependencies:
+      '@vela/shadcn-runtime':
+        specifier: workspace:*
+        version: link:../../packages/runtime
+      class-variance-authority:
+        specifier: 0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: 2.1.1
+        version: 2.1.1
+      vela:
+        specifier: link:../../../vela/packages/vela
+        version: link:../../../vela/packages/vela
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: 4.3.3
+        version: 4.3.3(vite@8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0))
+      '@vela/cli':
+        specifier: link:../../../vela/packages/tooling/cli
+        version: link:../../../vela/packages/tooling/cli
+      tailwindcss:
+        specifier: 4.3.3
+        version: 4.3.3
+      vite:
+        specifier: 8.3.5
+        version: 8.3.5(@types/node@26.6.5)(esbuild@0.28.2)(jiti@2.7.0)
+
   packages/cli:
     dependencies:
       '@vela/shadcn-compiler':

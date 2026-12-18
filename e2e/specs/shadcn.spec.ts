@@ -75,6 +75,18 @@ test.describe("Compiled shadcn/ui components on Vela + Tailwind v4", () => {
     await expect(page.getByRole("option", { name: "Deploy" })).toBeHidden();
     await expect(page.getByRole("option", { name: "Settings" })).toBeVisible();
 
+    await page.getByRole("button", { name: "Next slide" }).click();
+    await expect(page.locator('[data-slot="carousel-content"]')).toHaveAttribute(
+      "style",
+      /translateX\(-100%\)/,
+    );
+
+    await page.getByRole("button", { name: "Submit Form" }).click();
+    await expect(page.locator('[data-slot="form-message"]')).toHaveText("Valid email required");
+    await page.getByPlaceholder("ada@vela.dev").fill("ada@vela.dev");
+    await page.getByRole("button", { name: "Submit Form" }).click();
+    await expect(page.locator('[data-slot="form-message"]')).toHaveText("");
+
     const a11y = await new AxeBuilder({ page }).analyze();
     expect(a11y.violations).toEqual([]);
     expect(errors).toEqual([]);
