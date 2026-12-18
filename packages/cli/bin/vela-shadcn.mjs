@@ -2,10 +2,12 @@
 import { resolve } from "node:path";
 import {
   runAdd,
+  runAudit,
   runBuildRegistry,
   runCompileFile,
   runCreateLib,
   runDiff,
+  runDoctor,
   runInit,
   runTestSchema,
   runTheme,
@@ -126,7 +128,31 @@ async function main() {
     console.log(`✓ Updated ${res.components.join(", ")} (${res.writtenFiles.length} file(s))`);
     return;
   }
-  console.log("Usage: vela-shadcn <init|add|compile|schema|lib|theme|diff|update> [options]");
+  if (command === "audit") {
+    const report = runAudit(args[0] ?? cwd);
+    if (!report.clean) {
+      for (const issue of report.issues) {
+        console.error(`✗ ${issue.file}:${issue.line} (${issue.specifier}) — ${issue.message}`);
+      }
+      process.exit(1);
+    }
+    console.log(`✓ Audit passed (${report.scannedFiles} file(s) scanned, 0 uncompiled React imports)`);
+    return;
+  }
+  if (command === "doctor") {
+    const report = runDoctor(args[0] ?? cwd);
+    console.log(`• Rust compiler backend: ${report.rustBackend}`);
+    console.log(`• components.json: ${report.hasComponentsJson ? "found" : "missing"}`);
+    if (!report.ok) {
+      for (const issue of report.audit.issues) {
+        console.error(`✗ ${issue.file}:${issue.line} (${issue.specifier}) — ${issue.message}`);
+      }
+      process.exit(1);
+    }
+    console.log(`✓ Doctor check passed (${report.audit.scannedFiles} file(s) clean)`);
+    return;
+  }
+  console.log("Usage: vela-shadcn <init|add|compile|schema|lib|theme|diff|update|audit|doctor> [options]");
 }
 
 await main();

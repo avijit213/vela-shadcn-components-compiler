@@ -248,4 +248,17 @@ export {
   SelectValue,
 } from "./primitives/select.tsx";
 export type { CommonPrimitiveProps } from "./primitives/shared.tsx";
+export {
+  Children,
+  cloneElement,
+  createPortal,
+  Fragment,
+  Portal,
+  type PortalProps,
+  type UseControllableStateParams,
+  useControllableState,
+  useDeferredValue,
+  useReducer,
+  useTransition,
+} from "./react-compat.tsx";
 export { type AnyComponentProps, type ComponentProps, Primitive, Slot, type SlotProps } from "./slot.tsx";

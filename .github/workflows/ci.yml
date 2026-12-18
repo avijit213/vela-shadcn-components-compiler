@@ -81,3 +81,24 @@ jobs:
           name: playwright-report
           path: vela-shadcn-components-compiler/playwright-report
           retention-days: 7
+
+  rust-compiler:
+    name: Rust Core (oxc) Tests & N-API / WASM Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Run Rust core tests
+        run: cargo test -p vela-react-core
+
+      - name: Build N-API & WASM release targets
+        run: |
+          cargo build --release -p vela-react-napi
+          cargo build --release --target wasm32-unknown-unknown -p vela-react-wasm

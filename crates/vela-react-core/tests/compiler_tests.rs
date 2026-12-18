@@ -117,3 +117,37 @@ fn preserves_shadowed_parameter_and_expands_shorthand_object() {
     assert!(out.code.contains("model: model()"));
     assert!(out.code.contains("research: research()"));
 }
+
+#[test]
+fn lowers_universal_react_apis() {
+    let src = r#"
+      import * as React from "react";
+      import { createPortal } from "react-dom";
+      import { useControllableState } from "@radix-ui/react-use-controllable-state";
+
+      export function UniversalWidget({ open, children }: { open?: boolean; children: React.ReactNode }) {
+        const [count, dispatch] = React.useReducer((s: number, a: number) => s + a, 0);
+        const [isOpen, setIsOpen] = useControllableState({ prop: open, defaultProp: false });
+        const countKids = React.Children.count(children);
+        return (
+          <React.Fragment>
+            <button onClick={() => { dispatch(1); setIsOpen(true); }}>
+              {count} / {countKids} / {String(isOpen)}
+            </button>
+            {createPortal(<span>{count}</span>, document.body)}
+          </React.Fragment>
+        );
+      }
+    "#;
+
+    let out = compile_react_to_vela(src, "UniversalWidget.tsx", SHADCN_ADAPTER_JSON, None).expect("compiles");
+    assert!(out.code.contains("useReducer"));
+    assert!(out.code.contains("useControllableState"));
+    assert!(out.code.contains("Children.count"));
+    assert!(out.code.contains("createPortal"));
+    assert!(out.code.contains("<Fragment>"));
+    assert!(out.code.contains("count()"));
+    assert!(out.code.contains("isOpen()"));
+    assert!(!out.code.contains("react-dom"));
+    assert!(out.diagnostics.is_empty());
+}

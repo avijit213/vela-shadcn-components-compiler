@@ -1,6 +1,6 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { compileShadcnComponent } from "@vela/shadcn-compiler";
+import { compileShadcnComponent, compileWithRustNative, compileWithRustWasm } from "@vela/shadcn-compiler";
 import {
   type BuildRegistryResult,
   buildStaticRegistry,
@@ -245,4 +245,115 @@ export async function runUpdate(
   },
 ): Promise<AddResult> {
   return runAdd(rootDir, names, { ...options, force: true });
+}
+
+export interface AuditIssue {
+  readonly file: string;
+  readonly line: number;
+  readonly specifier: string;
+  readonly message: string;
+}
+
+export interface AuditReport {
+  readonly scannedFiles: number;
+  readonly issues: readonly AuditIssue[];
+  readonly clean: boolean;
+}
+
+export interface DoctorReport {
+  readonly ok: boolean;
+  readonly rustBackend: "native" | "wasm" | "ts-fallback";
+  readonly hasComponentsJson: boolean;
+  readonly audit: AuditReport;
+}
+
+const UNSUPPORTED_IMPORT_PATTERNS: readonly RegExp[] = [
+  /^react$/,
+  /^react-dom(?:\/.*)?$/,
+  /^@radix-ui\/react-/,
+  /^@headlessui\/react$/,
+  /^react-aria-components$/,
+  /^lucide-react$/,
+];
+
+function collectSourceFiles(dir: string, out: string[]): void {
+  if (!existsSync(dir)) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name === "node_modules" || entry.name === "dist" || entry.name.startsWith(".")) {
+      continue;
+    }
+    const full = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      collectSourceFiles(full, out);
+    } else if (/\.(tsx?|jsx?)$/.test(entry.name)) {
+      out.push(full);
+    }
+  }
+}
+
+/** Scans a project directory for uncompiled React or third-party UI imports before runtime. */
+export function runAudit(rootDir: string): AuditReport {
+  const root = resolve(rootDir);
+  const srcDir = existsSync(join(root, "src")) ? join(root, "src") : root;
+  const files: string[] = [];
+  collectSourceFiles(srcDir, files);
+
+  const issues: AuditIssue[] = [];
+  const importRegex = /^\s*import\s+(?:type\s+)?(?:[^"']*?\s+from\s+)?["']([^"']+)["']/;
+
+  for (const file of files) {
+    const lines = readFileSync(file, "utf8").split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i] ?? "";
+      const match = importRegex.exec(line);
+      if (!match?.[1]) continue;
+      const spec = match[1];
+      if (UNSUPPORTED_IMPORT_PATTERNS.some((re) => re.test(spec))) {
+        issues.push({
+          file,
+          line: i + 1,
+          specifier: spec,
+          message: `Uncompiled React dependency "${spec}" — run "vela-shadcn compile" or enable velaShadcnPlugin().`,
+        });
+      }
+    }
+  }
+
+  return {
+    scannedFiles: files.length,
+    issues,
+    clean: issues.length === 0,
+  };
+}
+
+/** Verifies Rust compiler availability, project setup, and dependency cleanliness. */
+export function runDoctor(rootDir: string): DoctorReport {
+  const root = resolve(rootDir);
+  const probeSource =
+    'import { useState } from "react"; export function Probe() { const [v, setV] = useState(0); return <div>{v}</div>; }';
+  const nativeOk =
+    compileWithRustNative(
+      probeSource,
+      "Probe.tsx",
+      SHADCN_ADAPTER_SCHEMA.runtimePackage,
+      SHADCN_ADAPTER_SCHEMA,
+    ) !== null;
+  const wasmOk =
+    !nativeOk &&
+    compileWithRustWasm(
+      probeSource,
+      "Probe.tsx",
+      SHADCN_ADAPTER_SCHEMA.runtimePackage,
+      SHADCN_ADAPTER_SCHEMA,
+    ) !== null;
+  const rustBackend: DoctorReport["rustBackend"] = nativeOk ? "native" : wasmOk ? "wasm" : "ts-fallback";
+  const hasComponentsJson = existsSync(join(root, "components.json"));
+  const audit = runAudit(root);
+
+  return {
+    ok: audit.clean,
+    rustBackend,
+    hasComponentsJson,
+    audit,
+  };
 }

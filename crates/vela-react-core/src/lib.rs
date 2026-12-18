@@ -102,6 +102,9 @@ fn collect_imports(program: &Program<'_>, adapter: &AdapterSchema, plan: &mut Re
                     "useId" => {
                         plan.vela_ui_imports.insert(adapter.hooks.stable_id.clone());
                     }
+                    "useReducer" | "useTransition" | "useDeferredValue" | "Children" | "cloneElement" | "Fragment" => {
+                        plan.runtime_imports.insert(name.clone());
+                    }
                     "ReactNode" => {
                         plan.vela_type_imports.insert(adapter.types.react_node_target.clone());
                     }
@@ -171,6 +174,34 @@ fn collect_imports(program: &Program<'_>, adapter: &AdapterSchema, plan: &mut Re
             continue;
         }
 
+        if spec == "react-dom" {
+            plan.rewritten_specifiers.insert(spec.to_string());
+            let mut has_unsupported = false;
+            for (orig, _) in &named {
+                if orig == "createPortal" {
+                    plan.runtime_imports.insert("createPortal".to_string());
+                } else {
+                    has_unsupported = true;
+                }
+            }
+            if has_unsupported {
+                plan.diagnostics.push(CompileDiagnostic {
+                    level: "error",
+                    code: "SHADCN_E001",
+                    message: format!(
+                        "Unsupported React DOM import \"{spec}\" — use Vela's <Portal> or DOM primitives instead."
+                    ),
+                });
+            }
+            continue;
+        }
+
+        if spec == "@radix-ui/react-use-controllable-state" {
+            plan.rewritten_specifiers.insert(spec.to_string());
+            plan.runtime_imports.insert("useControllableState".to_string());
+            continue;
+        }
+
         if adapter.imports.unsupported_packages.iter().any(|p| spec.starts_with(p)) {
             plan.rewritten_specifiers.insert(spec.to_string());
             plan.diagnostics.push(CompileDiagnostic {
@@ -223,7 +254,8 @@ fn scan_stmt_for_hooks(
             for d in &decl.declarations {
                 if let BindingPattern::ArrayPattern(arr) = &d.id {
                     if let Some(Expression::CallExpression(call)) = &d.init {
-                        if callee_hook_name(&call.callee) == Some("useState") && arr.elements.len() >= 2 {
+                        let hook_name = callee_hook_name(&call.callee);
+                        if hook_name == Some("useState") && arr.elements.len() >= 2 {
                             if let (
                                 Some(BindingPattern::BindingIdentifier(first)),
                                 Some(BindingPattern::BindingIdentifier(second)),
@@ -236,6 +268,16 @@ fn scan_stmt_for_hooks(
                                 let s = second.name.as_str().to_string();
                                 state_names.insert(g.clone(), s.clone());
                                 setter_to_state.insert(s, g);
+                            }
+                        } else if (hook_name == Some("useReducer") || hook_name == Some("useControllableState"))
+                            && !arr.elements.is_empty()
+                        {
+                            if let Some(BindingPattern::BindingIdentifier(first)) = &arr.elements[0] {
+                                if let Some(sym_id) = first.symbol_id.get() {
+                                    state_symbols.insert(sym_id);
+                                }
+                                let g = first.name.as_str().to_string();
+                                state_names.entry(g).or_default();
                             }
                         }
                     }
@@ -378,6 +420,14 @@ impl<'a, 'b> VelaTransformer<'a, 'b> {
             }
             JSXElementName::MemberExpression(mem) => {
                 if let JSXMemberExpressionObject::IdentifierReference(obj) = &mem.object {
+                    if obj.name.as_str() == "React" && mem.property.name.as_str() == "Fragment" {
+                        self.plan.runtime_imports.insert("Fragment".to_string());
+                        *tag = JSXElementName::IdentifierReference(OxcBox::new_in(
+                            self.ident("Fragment"),
+                            self.allocator,
+                        ));
+                        return;
+                    }
                     if let Some(spec) = self.plan.radix_aliases.get(obj.name.as_str()).cloned() {
                         let prop = mem.property.name.as_str();
                         let (sym, is_intrinsic) =
@@ -870,6 +920,53 @@ impl<'a, 'b> VisitMut<'a> for VelaTransformer<'a, 'b> {
                         OxcVec::new_in(self.allocator),
                     );
                     return;
+                }
+
+                if matches!(
+                    hook_name.as_str(),
+                    "useReducer" | "useTransition" | "useDeferredValue" | "useControllableState" | "cloneElement" | "createPortal"
+                ) {
+                    let runtime_fn = hook_name.clone();
+                    self.plan.runtime_imports.insert(runtime_fn.clone());
+                    self.plan
+                        .converted_hooks
+                        .insert(format!("{hook_name}->runtimeShim"));
+                    let mut args = OxcVec::new_in(self.allocator);
+                    for a in &call.arguments {
+                        args.push(a.clone_in(self.allocator));
+                    }
+                    for a in &mut args {
+                        self.visit_argument(a);
+                    }
+                    *expr = self.call_expr(self.ident_expr(&runtime_fn), args);
+                    return;
+                }
+            }
+        }
+
+        // 2b. Lower `React.Children.<method>` -> `Children.<method>`
+        if let Expression::StaticMemberExpression(mem) = expr {
+            if let Expression::StaticMemberExpression(inner) = &mem.object {
+                if let Expression::Identifier(react_id) = &inner.object {
+                    if react_id.name.as_str() == "React" && inner.property.name.as_str() == "Children" {
+                        self.plan.runtime_imports.insert("Children".to_string());
+                        let prop_name = mem.property.name.as_str().to_string();
+                        *expr = Expression::StaticMemberExpression(OxcBox::new_in(
+                            StaticMemberExpression {
+                                node_id: Cell::new(NodeId::DUMMY),
+                                span: SPAN,
+                                object: self.ident_expr("Children"),
+                                property: IdentifierName {
+                                    node_id: Cell::new(NodeId::DUMMY),
+                                    span: SPAN,
+                                    name: self.allocator.alloc_str(&prop_name).into(),
+                                },
+                                optional: mem.optional,
+                            },
+                            self.allocator,
+                        ));
+                        return;
+                    }
                 }
             }
         }

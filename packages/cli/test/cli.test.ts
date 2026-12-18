@@ -5,10 +5,12 @@ import { transform } from "@vela/compiler";
 import { describe, expect, it } from "vitest";
 import {
   runAdd,
+  runAudit,
   runBuildRegistry,
   runCompileFile,
   runCreateLib,
   runDiff,
+  runDoctor,
   runInit,
   runTheme,
   runUpdate,
@@ -86,6 +88,29 @@ describe("@vela/shadcn-cli", () => {
       await runUpdate(dir, ["button"]);
       const diffRestored = await runDiff(dir, ["button"]);
       expect(diffRestored[0]?.status).toBe("unchanged");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("runs doctor and audit to detect uncompiled React imports and confirm Rust backend", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "vela-doctor-"));
+    try {
+      runInit(dir);
+      await runAdd(dir, ["button"]);
+      const cleanDoctor = runDoctor(dir);
+      expect(cleanDoctor.ok).toBe(true);
+      expect(cleanDoctor.hasComponentsJson).toBe(true);
+      expect(cleanDoctor.rustBackend).toBe("native");
+      expect(cleanDoctor.audit.clean).toBe(true);
+
+      writeFileSync(
+        join(dir, "src/components/ui/raw.tsx"),
+        'import { useState } from "react";\nexport const Raw = () => <div />;\n',
+      );
+      const dirtyAudit = runAudit(dir);
+      expect(dirtyAudit.clean).toBe(false);
+      expect(dirtyAudit.issues[0]?.specifier).toBe("react");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
