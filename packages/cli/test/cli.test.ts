@@ -3,7 +3,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { transform } from "@vela/compiler";
 import { describe, expect, it } from "vitest";
-import { runAdd, runCompileFile, runInit } from "../src/index.ts";
+import {
+  runAdd,
+  runBuildRegistry,
+  runCompileFile,
+  runCreateLib,
+  runInit,
+  runValidateSchema,
+} from "../src/index.ts";
 
 describe("@vela/shadcn-cli", () => {
   it("initializes project, compiles all built-in shadcn components to Vela TSX, and validates with @vela/compiler", async () => {
@@ -39,6 +46,28 @@ describe("@vela/shadcn-cli", () => {
       const compiledOut = join(dir, "custom.vela.tsx");
       runCompileFile(customSrc, compiledOut);
       expect(readFileSync(compiledOut, "utf8")).toContain("n.set(n() + 1)");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("scaffolds a new Vela UI component library, validates its adapter schema, and builds a static registry", () => {
+    const dir = mkdtempSync(join(tmpdir(), "vela-ui-lib-"));
+    try {
+      const lib = runCreateLib(dir, { name: "@acme/vela-ui" });
+      expect(lib.packageName).toBe("@acme/vela-ui");
+      expect(existsSync(join(dir, "package.json"))).toBe(true);
+      expect(existsSync(join(dir, "adapter.schema.json"))).toBe(true);
+      expect(existsSync(join(dir, "src/components/button.tsx"))).toBe(true);
+
+      const schema = runValidateSchema(join(dir, "adapter.schema.json"));
+      expect(schema.name).toBe("@acme/vela-ui-adapter");
+      expect(schema.runtimePackage).toBe("@acme/vela-ui");
+
+      const reg = runBuildRegistry(dir);
+      expect(reg.items.map((i) => i.name)).toEqual(["button"]);
+      expect(existsSync(join(dir, "dist/registry/button.json"))).toBe(true);
+      expect(existsSync(join(dir, "dist/registry/index.json"))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

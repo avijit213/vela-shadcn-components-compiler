@@ -1,6 +1,14 @@
 #!/usr/bin/env node
 import { resolve } from "node:path";
-import { runAdd, runCompileFile, runInit, runTestSchema, runValidateSchema } from "../dist/index.mjs";
+import {
+  runAdd,
+  runBuildRegistry,
+  runCompileFile,
+  runCreateLib,
+  runInit,
+  runTestSchema,
+  runValidateSchema,
+} from "../dist/index.mjs";
 
 const [, , command, ...rest] = process.argv;
 const force = rest.includes("--force");
@@ -8,10 +16,13 @@ const registryIdx = rest.indexOf("--registry");
 const registryUrl = registryIdx >= 0 ? rest[registryIdx + 1] : undefined;
 const adapterIdx = rest.indexOf("--adapter");
 const adapter = adapterIdx >= 0 ? rest[adapterIdx + 1] : undefined;
+const nameIdx = rest.indexOf("--name");
+const libName = nameIdx >= 0 ? rest[nameIdx + 1] : undefined;
 
 const skipIndices = new Set();
 if (registryIdx >= 0) skipIndices.add(registryIdx + 1);
 if (adapterIdx >= 0) skipIndices.add(adapterIdx + 1);
+if (nameIdx >= 0) skipIndices.add(nameIdx + 1);
 
 const args = rest.filter((a, i) => !a.startsWith("--") && !skipIndices.has(i));
 
@@ -65,7 +76,26 @@ async function main() {
     console.log(`✓ Schema test passed for ${report.adapter.name}@${report.adapter.version}`);
     return;
   }
-  console.log("Usage: vela-shadcn <init|add|compile|schema> [options]");
+  if (command === "lib") {
+    const [sub, target] = args;
+    if (sub === "create") {
+      if (!target) {
+        console.error("Usage: vela-shadcn lib create <dir> [--name <pkg>] [--force]");
+        process.exit(1);
+      }
+      const res = runCreateLib(target, { name: libName, force });
+      console.log(`✓ Created Vela UI library "${res.packageName}" (${res.createdFiles.length} file(s))`);
+      return;
+    }
+    if (sub === "build-registry") {
+      const res = runBuildRegistry(target ?? cwd);
+      console.log(`✓ Built static registry (${res.items.length} component(s) in ${res.outDir})`);
+      return;
+    }
+    console.error("Usage: vela-shadcn lib <create|build-registry> [dir]");
+    process.exit(1);
+  }
+  console.log("Usage: vela-shadcn <init|add|compile|schema|lib> [options]");
 }
 
 await main();

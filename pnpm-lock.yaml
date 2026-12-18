@@ -97,6 +97,9 @@ importers:
       '@vela/shadcn-compiler':
         specifier: workspace:*
         version: link:../compiler
+      '@vela/shadcn-schema':
+        specifier: workspace:*
+        version: link:../schema
 
   packages/runtime:
     dependencies:

@@ -1,7 +1,15 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { compileShadcnComponent } from "@vela/shadcn-compiler";
-import { generateComponentsJson, generateShadcnThemeCss, resolveRegistryTree } from "@vela/shadcn-registry";
+import {
+  type BuildRegistryResult,
+  buildStaticRegistry,
+  generateComponentsJson,
+  generateShadcnThemeCss,
+  resolveRegistryTree,
+  type ScaffoldLibraryResult,
+  scaffoldComponentLibrary,
+} from "@vela/shadcn-registry";
 import {
   type AdapterSchema,
   getBuiltinAdapter,
@@ -152,4 +160,17 @@ export function runTestSchema(
     if (diag.level === "error") errors.push(`${diag.code}: ${diag.message}`);
   }
   return { adapter, code: result.code, errors };
+}
+
+/** Scaffolds a standalone Vela UI component library package. */
+export function runCreateLib(
+  targetDir: string,
+  options?: { readonly name?: string | undefined; readonly force?: boolean | undefined },
+): ScaffoldLibraryResult {
+  return scaffoldComponentLibrary(targetDir, options);
+}
+
+/** Builds static shadcn-compatible `<name>.json` registry items from `src/components/`. */
+export function runBuildRegistry(rootDir: string): BuildRegistryResult {
+  return buildStaticRegistry(rootDir);
 }

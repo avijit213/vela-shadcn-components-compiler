@@ -10,6 +10,7 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
-    "@vela/shadcn-compiler": "workspace:*"
+    "@vela/shadcn-compiler": "workspace:*",
+    "@vela/shadcn-schema": "workspace:*"
   }
 }
