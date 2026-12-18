@@ -36,7 +36,14 @@ function loadInitialSession(): MockSession | null {
   return null;
 }
 
-export const sessionSignal = signal<MockSession | null>(loadInitialSession());
+export const sessionSignal = signal<MockSession | null>(null);
+
+export function hydrateSessionFromStorage(): void {
+  const saved = loadInitialSession();
+  if (saved) {
+    sessionSignal.set(saved);
+  }
+}
 
 export function signInMock(email: string, role: UserRole): MockSession {
   const localPart = email.split("@")[0] ?? "user";

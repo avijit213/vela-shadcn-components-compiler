@@ -16,7 +16,7 @@ import {
   toast,
   useForm,
 } from "@vela/shadcn-runtime";
-import { type Child, signal } from "vela";
+import { type Child, onMount, signal } from "vela";
 import { Badge } from "@/components/ui/badge.tsx";
 import { Button } from "@/components/ui/button.tsx";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.tsx";
@@ -31,7 +31,13 @@ import {
 } from "@/components/ui/dialog.tsx";
 import { Input } from "@/components/ui/input.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
-import { sessionSignal, signInMock, signOutMock, type UserRole } from "@/lib/auth.ts";
+import {
+  hydrateSessionFromStorage,
+  sessionSignal,
+  signInMock,
+  signOutMock,
+  type UserRole,
+} from "@/lib/auth.ts";
 
 interface MemberRow extends Record<string, unknown> {
   readonly name: string;
@@ -149,6 +155,9 @@ function LoginScreen(): Child {
 }
 
 export default function DashboardPage(): Child {
+  onMount(() => {
+    hydrateSessionFromStorage();
+  });
   const inviteOpen = signal(false);
   const autoDeploy = signal(true);
   const invitedMembers = signal<readonly MemberRow[]>([]);

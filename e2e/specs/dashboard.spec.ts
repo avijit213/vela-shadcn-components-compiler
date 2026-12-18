@@ -7,7 +7,11 @@ test.describe("Dashboard Mock Login & Console E2E", () => {
   test("validates mock login, signs in, invites a member, filters table, signs out, and passes axe a11y", async ({
     page,
   }) => {
+    const pageErrors: Error[] = [];
+    page.on("pageerror", (err) => pageErrors.push(err));
+
     await page.goto(DASHBOARD_URL);
+    await expect(page.locator("#vela-error-overlay, .vela-dev-error")).toHaveCount(0);
     await expect(page.getByText("Sign in to Vela Cloud")).toBeVisible();
 
     const loginAxe = await new AxeBuilder({ page }).analyze();
@@ -45,5 +49,7 @@ test.describe("Dashboard Mock Login & Console E2E", () => {
     // Sign out returns to mock login screen
     await page.getByRole("button", { name: "Sign Out" }).click();
     await expect(page.getByText("Sign in to Vela Cloud")).toBeVisible();
+    await expect(page.locator("#vela-error-overlay, .vela-dev-error")).toHaveCount(0);
+    expect(pageErrors).toEqual([]);
   });
 });
