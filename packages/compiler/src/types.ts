@@ -1,26 +1,22 @@
-/**
- * Diagnostic emitted during shadcn-to-Vela compilation.
- */
+import type { AdapterSchema } from "@vela/shadcn-schema";
+
+/** Diagnostic emitted while compiling a React/shadcn component to Vela TSX. */
 export interface CompileDiagnostic {
   readonly level: "info" | "warning" | "error";
   readonly code: string;
   readonly message: string;
 }
 
-/**
- * Options controlling shadcn-to-Vela TSX compilation.
- */
+/** Options controlling shadcn-to-Vela compilation. */
 export interface CompileOptions {
   readonly filename?: string | undefined;
-  /** Import specifier used for `@vela/shadcn-runtime` helpers (`cn`, compound primitives, `Slot`). */
   readonly runtimeImport?: string | undefined;
-  /** Optional Vela `@vela/compiler` validation callback for checking client + server output. */
+  readonly adapter?: AdapterSchema | undefined;
+  /** Optional `@vela/compiler` validation callback (runs client+server compile check). */
   readonly validateWithVela?: ((code: string, filename: string) => void) | undefined;
 }
 
-/**
- * Output of compiling a React/shadcn TSX source file into Vela TSX.
- */
+/** Result returned by {@link compileShadcnComponent}. */
 export interface CompileResult {
   readonly code: string;
   readonly diagnostics: readonly CompileDiagnostic[];

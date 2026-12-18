@@ -1,6 +1,5 @@
 import ts from "typescript";
-import { resolveRadixMemberName } from "../imports.ts";
-import { JSX_ATTR_RENAMES } from "../maps.ts";
+import { resolveAdapterMemberName } from "../imports.ts";
 import { handled, type NodeTransformRule, type TransformContext, UNHANDLED } from "../pipeline.ts";
 
 function mapJsxTag(tagName: ts.JsxTagNameExpression, ctx: TransformContext): ts.JsxTagNameExpression {
@@ -12,7 +11,7 @@ function mapJsxTag(tagName: ts.JsxTagNameExpression, ctx: TransformContext): ts.
   if (ts.isPropertyAccessExpression(tagName) && ts.isIdentifier(tagName.expression)) {
     const spec = ctx.plan.radixAliases.get(tagName.expression.text);
     if (spec) {
-      const resolved = resolveRadixMemberName(spec, tagName.name.text);
+      const resolved = resolveAdapterMemberName(ctx.adapter, spec, tagName.name.text);
       if (!resolved.isIntrinsic) ctx.plan.runtimeImports.add(resolved.symbol);
       return f.createIdentifier(resolved.symbol);
     }
@@ -22,18 +21,19 @@ function mapJsxTag(tagName: ts.JsxTagNameExpression, ctx: TransformContext): ts.
 
 /**
  * Normalizes polymorphic `asChild ? Slot : "tag"` expressions, JSX attribute names,
- * JSX tag names, and Radix namespace member references.
+ * JSX tag names, and namespace member references using `ctx.adapter`.
  */
 export const jsxAndPrimitivesRule: NodeTransformRule = (node, ctx) => {
   const f = ctx.factory;
+  const poly = ctx.adapter.jsx.polymorphic;
 
   if (
     ts.isConditionalExpression(node) &&
     ts.isIdentifier(node.whenTrue) &&
-    node.whenTrue.text === "Slot" &&
+    node.whenTrue.text === poly.slot &&
     ts.isStringLiteral(node.whenFalse)
   ) {
-    ctx.plan.runtimeImports.add("Primitive");
+    ctx.plan.runtimeImports.add(poly.intrinsicWrapper);
     return handled(
       f.updateConditionalExpression(
         node,
@@ -42,7 +42,7 @@ export const jsxAndPrimitivesRule: NodeTransformRule = (node, ctx) => {
         node.whenTrue,
         node.colonToken,
         f.createPropertyAccessExpression(
-          f.createIdentifier("Primitive"),
+          f.createIdentifier(poly.intrinsicWrapper),
           f.createIdentifier(node.whenFalse.text),
         ),
       ),
@@ -56,14 +56,14 @@ export const jsxAndPrimitivesRule: NodeTransformRule = (node, ctx) => {
   ) {
     const spec = ctx.plan.radixAliases.get(node.expression.text);
     if (spec) {
-      const resolved = resolveRadixMemberName(spec, node.name.text);
+      const resolved = resolveAdapterMemberName(ctx.adapter, spec, node.name.text);
       if (!resolved.isIntrinsic) ctx.plan.runtimeImports.add(resolved.symbol);
       return handled(f.createIdentifier(resolved.symbol));
     }
   }
 
   if (ts.isJsxAttribute(node) && ts.isIdentifier(node.name)) {
-    const renamed = JSX_ATTR_RENAMES[node.name.text];
+    const renamed = ctx.adapter.jsx.attributes[node.name.text];
     if (renamed) {
       const nextInit = node.initializer
         ? (ts.visitNode(node.initializer, ctx.visit) as ts.JsxAttributeValue)

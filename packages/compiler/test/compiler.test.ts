@@ -1,4 +1,5 @@
 import { transform } from "@vela/compiler";
+import { mergeAdapters, SHADCN_ADAPTER_SCHEMA } from "@vela/shadcn-schema";
 import { describe, expect, it } from "vitest";
 import { compileShadcnComponent } from "../src/index.ts";
 
@@ -125,5 +126,43 @@ describe("@vela/shadcn-compiler", () => {
     expect(compiled.code).toContain("{ current: null }");
     expect(compiled.convertedHooks).toContain("useCallback->identity");
     expect(compiled.convertedHooks).toContain("useRef->refObject");
+  });
+
+  it("compiles a custom third-party React UI library using a custom AdapterSchema", () => {
+    const customAdapter = mergeAdapters(SHADCN_ADAPTER_SCHEMA, {
+      name: "@acme/adapter-ui",
+      runtimePackage: "@acme/vela-runtime",
+      imports: {
+        namespacePackages: {
+          "@acme/react-modal": {
+            prefix: "AcmeModal",
+            exports: ["AcmeModal", "AcmeModalBody"],
+          },
+        },
+        namespacePrefixes: ["@acme/react-"],
+      },
+      jsx: {
+        attributes: { ...SHADCN_ADAPTER_SCHEMA.jsx.attributes, isDisabled: "disabled" },
+        polymorphic: SHADCN_ADAPTER_SCHEMA.jsx.polymorphic,
+      },
+    });
+
+    const src = `
+      import * as Modal from "@acme/react-modal";
+      export function CustomModal({ isDisabled }: { isDisabled?: boolean }) {
+        return (
+          <Modal.Root>
+            <Modal.Body className="p-4" isDisabled={isDisabled}>Hello</Modal.Body>
+          </Modal.Root>
+        );
+      }
+    `;
+    const compiled = compileShadcnComponent(src, {
+      filename: "custom-modal.tsx",
+      adapter: customAdapter,
+    });
+    expect(compiled.code).toContain('from "@acme/vela-runtime"');
+    expect(compiled.code).toContain("<AcmeModal>");
+    expect(compiled.code).toContain('<AcmeModalBody class="p-4" disabled={isDisabled}>');
   });
 });

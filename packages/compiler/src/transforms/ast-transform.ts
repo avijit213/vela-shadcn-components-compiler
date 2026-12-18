@@ -1,3 +1,4 @@
+import type { AdapterSchema } from "@vela/shadcn-schema";
 import ts from "typescript";
 import type { CompileDiagnostic } from "../types.ts";
 import { scanStateHooks } from "./hooks-lower.ts";
@@ -38,12 +39,13 @@ function buildImportHeader(plan: ImportRewritePlan, runtimeImport: string): stri
 }
 
 /**
- * Transforms a React/shadcn TypeScript/JSX AST into idiomatic Vela TSX using a composable rule pipeline.
+ * Transforms a React/shadcn TypeScript/JSX AST into idiomatic Vela TSX using the provided {@link AdapterSchema}.
  */
 export function transformShadcnSource(
   sourceText: string,
   filename: string,
   runtimeImport: string,
+  adapter: AdapterSchema,
 ): {
   readonly code: string;
   readonly diagnostics: readonly CompileDiagnostic[];
@@ -80,7 +82,7 @@ export function transformShadcnSource(
     } else if (bindings && ts.isNamespaceImport(bindings)) {
       nsAlias = bindings.name.text;
     }
-    collectImportRewrite(stmt.moduleSpecifier.text, named, nsAlias, plan);
+    collectImportRewrite(stmt.moduleSpecifier.text, named, nsAlias, plan, adapter);
   }
 
   const { stateBindings, setterToState } = scanStateHooks(sourceFile);
@@ -90,6 +92,7 @@ export function transformShadcnSource(
     const visit = (node: ts.Node): ts.Node | undefined => {
       const ctx: TransformContext = {
         factory: context.factory,
+        adapter,
         plan,
         runtimeImport,
         stateBindings,

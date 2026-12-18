@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vela.dev/schemas/component-adapter-v1.json",
+  "title": "Vela Component Library Adapter Schema",
+  "type": "object",
+  "required": ["name", "version", "runtimePackage", "imports", "hooks", "jsx", "types", "registry"],
+  "properties": {
+    "name": { "type": "string", "minLength": 1 },
+    "version": { "type": "string", "minLength": 1 },
+    "runtimePackage": { "type": "string", "minLength": 1 },
+    "extends": { "type": "array", "items": { "type": "string" } },
+    "imports": {
+      "type": "object",
+      "required": [
+        "reactPackage",
+        "namespacePackages",
+        "namespacePrefixes",
+        "iconPackages",
+        "utilsSpecifiers",
+        "utilsSuffix",
+        "unsupportedPackages"
+      ]
+    },
+    "hooks": {
+      "type": "object",
+      "required": ["state", "memo", "mount", "effect", "stableId", "contextCreate", "contextRead"]
+    },
+    "jsx": {
+      "type": "object",
+      "required": ["attributes", "polymorphic"]
+    },
+    "types": {
+      "type": "object",
+      "required": ["htmlAttributes", "componentPropsNames", "reactNodeTarget", "elementRefTarget"]
+    },
+    "registry": {
+      "type": "object",
+      "required": ["defaultUrl"]
+    }
+  }
+}

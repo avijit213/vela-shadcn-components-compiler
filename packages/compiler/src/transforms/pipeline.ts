@@ -1,3 +1,4 @@
+import type { AdapterSchema } from "@vela/shadcn-schema";
 import type ts from "typescript";
 import type { ImportRewritePlan } from "./imports.ts";
 
@@ -9,6 +10,7 @@ export interface StateBinding {
 /** Shared context passed to each AST transform rule in the compiler pipeline. */
 export interface TransformContext {
   readonly factory: ts.NodeFactory;
+  readonly adapter: AdapterSchema;
   readonly plan: ImportRewritePlan;
   readonly runtimeImport: string;
   readonly stateBindings: ReadonlyMap<string, StateBinding>;

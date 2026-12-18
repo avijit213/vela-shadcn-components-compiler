@@ -1,7 +1,5 @@
+import { type AdapterSchema, resolveNamespaceMember } from "@vela/shadcn-schema";
 import type { CompileDiagnostic } from "../types.ts";
-import { LUCIDE_ICON_MAP, RADIX_PREFIX_MAP, RADIX_SPECIFIER_MAP } from "./maps.ts";
-
-export { resolveRadixMemberName } from "./maps.ts";
 
 export interface ImportRewritePlan {
   readonly velaImports: Set<string>;
@@ -16,57 +14,69 @@ export interface ImportRewritePlan {
   readonly radixAliases: Map<string, string>;
 }
 
+/** Resolves a `<Namespace>.<Prop>` member expression against the active {@link AdapterSchema}. */
+export function resolveAdapterMemberName(
+  adapter: AdapterSchema,
+  specifier: string,
+  prop: string,
+): { symbol: string; isIntrinsic: boolean } {
+  return resolveNamespaceMember(adapter.imports.namespacePackages[specifier], prop);
+}
+
 /**
- * Analyzes an import declaration's module specifier and named bindings, mapping React, Radix UI,
- * Base UI, Lucide icons, and `@/lib/utils` into Vela + `@vela/shadcn-runtime` imports.
+ * Analyzes an import declaration's module specifier and named bindings against `adapter`,
+ * mapping source framework/library imports into Vela + runtime imports.
  */
 export function collectImportRewrite(
   specifier: string,
   namedSpecifiers: readonly string[],
   namespaceAlias: string | null,
   plan: ImportRewritePlan,
+  adapter: AdapterSchema,
 ): boolean {
-  if (specifier === "react") {
-    plan.rewrittenSpecifiers.push("react");
+  const { imports, hooks, types } = adapter;
+
+  if (specifier === imports.reactPackage) {
+    plan.rewrittenSpecifiers.push(specifier);
     for (const name of namedSpecifiers) {
-      if (name === "useState") plan.velaImports.add("signal");
-      else if (name === "useMemo") plan.velaImports.add("computed");
+      if (name === "useState") plan.velaImports.add(hooks.state);
+      else if (name === "useMemo") plan.velaImports.add(hooks.memo);
       else if (name === "useEffect" || name === "useLayoutEffect") {
-        plan.velaImports.add("effect");
-        plan.velaImports.add("onMount");
-      } else if (name === "createContext") plan.velaImports.add("createContext");
-      else if (name === "useContext") plan.velaImports.add("useContext");
-      else if (name === "useId") plan.velaUiImports.add("useStableId");
-      else if (name === "ReactNode") plan.velaTypeImports.add("Child");
-      else if (name === "ComponentProps" || name === "ComponentPropsWithoutRef") {
+        plan.velaImports.add(hooks.effect);
+        plan.velaImports.add(hooks.mount);
+      } else if (name === "createContext") plan.velaImports.add(hooks.contextCreate);
+      else if (name === "useContext") plan.velaImports.add(hooks.contextRead);
+      else if (name === "useId") plan.velaUiImports.add(hooks.stableId);
+      else if (name === "ReactNode") plan.velaTypeImports.add(types.reactNodeTarget);
+      else if (types.componentPropsNames.includes(name)) {
         plan.runtimeTypeImports.add("ComponentProps");
       }
     }
     return true;
   }
 
-  if (
-    specifier in RADIX_SPECIFIER_MAP ||
-    specifier.startsWith("@radix-ui/react-") ||
-    specifier.startsWith("@base-ui/react")
-  ) {
+  const isNamespacePkg =
+    specifier in imports.namespacePackages ||
+    imports.namespacePrefixes.some((prefix) => specifier.startsWith(prefix));
+  if (isNamespacePkg) {
     plan.rewrittenSpecifiers.push(specifier);
-    const prefix = RADIX_PREFIX_MAP[specifier];
+    const pkgMapping = imports.namespacePackages[specifier];
     if (namespaceAlias !== null) {
       plan.radixAliases.set(namespaceAlias, specifier);
     }
     for (const name of namedSpecifiers) {
-      if (name === "Root" && prefix) plan.runtimeImports.add(prefix);
-      else if (name === "Slot") plan.runtimeImports.add("Slot");
+      if (name === "Root" && pkgMapping) plan.runtimeImports.add(pkgMapping.prefix);
+      else if (name === "Slot") plan.runtimeImports.add(adapter.jsx.polymorphic.slot);
       else plan.runtimeImports.add(name);
     }
     return true;
   }
 
-  if (specifier === "lucide-react") {
-    plan.rewrittenSpecifiers.push("lucide-react");
+  const iconMapping = imports.iconPackages[specifier];
+  if (iconMapping) {
+    plan.rewrittenSpecifiers.push(specifier);
     for (const name of namedSpecifiers) {
-      const mapped = LUCIDE_ICON_MAP[name];
+      const mapped = iconMapping.map[name];
       if (mapped) {
         plan.runtimeImports.add(mapped);
         plan.lucideRenames.set(name, mapped);
@@ -74,16 +84,16 @@ export function collectImportRewrite(
         plan.diagnostics.push({
           level: "warning",
           code: "SHADCN_W001",
-          message: `Unmapped lucide-react icon "${name}" mapped to XIcon fallback.`,
+          message: `Unmapped icon "${name}" from "${specifier}" mapped to ${iconMapping.fallback} fallback.`,
         });
-        plan.runtimeImports.add("XIcon");
-        plan.lucideRenames.set(name, "XIcon");
+        plan.runtimeImports.add(iconMapping.fallback);
+        plan.lucideRenames.set(name, iconMapping.fallback);
       }
     }
     return true;
   }
 
-  if (specifier === "cn" || specifier === "@/lib/utils" || specifier.endsWith("/lib/utils")) {
+  if (imports.utilsSpecifiers.includes(specifier) || specifier.endsWith(imports.utilsSuffix)) {
     plan.rewrittenSpecifiers.push(specifier);
     for (const name of namedSpecifiers) {
       if (name === "cn") plan.runtimeImports.add("cn");
@@ -91,7 +101,7 @@ export function collectImportRewrite(
     return true;
   }
 
-  if (specifier.startsWith("react-dom")) {
+  if (imports.unsupportedPackages.some((pkg) => specifier.startsWith(pkg))) {
     plan.rewrittenSpecifiers.push(specifier);
     plan.diagnostics.push({
       level: "error",

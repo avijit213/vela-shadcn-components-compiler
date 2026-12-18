@@ -3,7 +3,7 @@ import { handled, type NodeTransformRule, UNHANDLED } from "../pipeline.ts";
 
 /**
  * Strips React directives (`"use client"`, `"use server"`), removes rewritten imports,
- * and updates `@radix-ui` / `@base-ui` / `lucide-react` re-exports to `@vela/shadcn-runtime`.
+ * and updates namespace/icon re-exports to `ctx.runtimeImport`.
  */
 export const directivesAndImportsRule: NodeTransformRule = (node, ctx) => {
   if (
@@ -22,11 +22,12 @@ export const directivesAndImportsRule: NodeTransformRule = (node, ctx) => {
 
   if (ts.isExportDeclaration(node) && node.moduleSpecifier && ts.isStringLiteral(node.moduleSpecifier)) {
     const spec = node.moduleSpecifier.text;
-    if (
-      spec.startsWith("@radix-ui/react-") ||
-      spec.startsWith("@base-ui/react") ||
-      spec === "lucide-react"
-    ) {
+    const { imports } = ctx.adapter;
+    const isAdapterPkg =
+      spec in imports.namespacePackages ||
+      imports.namespacePrefixes.some((p) => spec.startsWith(p)) ||
+      spec in imports.iconPackages;
+    if (isAdapterPkg) {
       ctx.plan.rewrittenSpecifiers.push(spec);
       return handled(
         ctx.factory.updateExportDeclaration(

@@ -8,12 +8,12 @@ import { lowerHeritageType, lowerTypeReference } from "../types-lower.ts";
  */
 export const typesRule: NodeTransformRule = (node, ctx) => {
   if (ts.isExpressionWithTypeArguments(node)) {
-    const lowered = lowerHeritageType(ctx.factory, node, ctx.plan);
+    const lowered = lowerHeritageType(ctx.factory, node, ctx.plan, ctx.adapter);
     if (lowered) return handled(lowered);
   }
 
   if (ts.isTypeReferenceNode(node)) {
-    const lowered = lowerTypeReference(ctx.factory, node, ctx.plan);
+    const lowered = lowerTypeReference(ctx.factory, node, ctx.plan, ctx.adapter);
     if (lowered) return handled(lowered);
   }
 

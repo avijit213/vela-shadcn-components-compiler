@@ -1,15 +1,16 @@
+import type { AdapterSchema } from "@vela/shadcn-schema";
 import ts from "typescript";
 import type { ImportRewritePlan } from "./imports.ts";
-import { HTML_ATTR_TAG_MAP } from "./maps.ts";
 
 /**
  * Lowers `extends React.ComponentProps<"button">` or `extends React.HTMLAttributes<...>`
- * in TypeScript interface heritage clauses.
+ * in TypeScript interface heritage clauses using `adapter.types`.
  */
 export function lowerHeritageType(
   f: ts.NodeFactory,
   node: ts.ExpressionWithTypeArguments,
   plan: ImportRewritePlan,
+  adapter: AdapterSchema,
 ): ts.ExpressionWithTypeArguments | undefined {
   const exprText = ts.isPropertyAccessExpression(node.expression)
     ? node.expression.name.text
@@ -17,7 +18,7 @@ export function lowerHeritageType(
       ? node.expression.text
       : "";
 
-  const mappedTag = HTML_ATTR_TAG_MAP[exprText];
+  const mappedTag = adapter.types.htmlAttributes[exprText];
   if (mappedTag) {
     plan.runtimeTypeImports.add("ComponentProps");
     return f.createExpressionWithTypeArguments(f.createIdentifier("ComponentProps"), [
@@ -25,10 +26,7 @@ export function lowerHeritageType(
     ]);
   }
 
-  if (
-    (exprText === "ComponentProps" || exprText === "ComponentPropsWithoutRef") &&
-    node.typeArguments?.length === 1
-  ) {
+  if (adapter.types.componentPropsNames.includes(exprText) && node.typeArguments?.length === 1) {
     const arg = node.typeArguments[0];
     if (arg && ts.isLiteralTypeNode(arg) && ts.isStringLiteral(arg.literal)) {
       plan.runtimeTypeImports.add("ComponentProps");
@@ -40,12 +38,13 @@ export function lowerHeritageType(
 
 /**
  * Lowers React type references (`React.ComponentProps<...>`, `React.HTMLAttributes<...>`,
- * `React.ReactNode`, `React.ElementRef<...>`) to Vela/runtime equivalents.
+ * `React.ReactNode`, `React.ElementRef<...>`) to Vela/runtime equivalents using `adapter.types`.
  */
 export function lowerTypeReference(
   f: ts.NodeFactory,
   node: ts.TypeReferenceNode,
   plan: ImportRewritePlan,
+  adapter: AdapterSchema,
 ): ts.TypeNode | undefined {
   const typeName = ts.isQualifiedName(node.typeName)
     ? node.typeName.right.text
@@ -54,14 +53,14 @@ export function lowerTypeReference(
       : "";
 
   if (typeName === "ReactNode") {
-    plan.velaTypeImports.add("Child");
-    return f.createTypeReferenceNode("Child");
+    plan.velaTypeImports.add(adapter.types.reactNodeTarget);
+    return f.createTypeReferenceNode(adapter.types.reactNodeTarget);
   }
   if (typeName === "ElementRef") {
-    return f.createTypeReferenceNode("HTMLElement");
+    return f.createTypeReferenceNode(adapter.types.elementRefTarget);
   }
 
-  const mappedTag = HTML_ATTR_TAG_MAP[typeName];
+  const mappedTag = adapter.types.htmlAttributes[typeName];
   if (mappedTag) {
     plan.runtimeTypeImports.add("ComponentProps");
     return f.createTypeReferenceNode(f.createIdentifier("ComponentProps"), [
@@ -69,10 +68,7 @@ export function lowerTypeReference(
     ]);
   }
 
-  if (
-    (typeName === "ComponentProps" || typeName === "ComponentPropsWithoutRef") &&
-    node.typeArguments?.length === 1
-  ) {
+  if (adapter.types.componentPropsNames.includes(typeName) && node.typeArguments?.length === 1) {
     const arg = node.typeArguments[0];
     if (arg && ts.isLiteralTypeNode(arg) && ts.isStringLiteral(arg.literal)) {
       plan.runtimeTypeImports.add("ComponentProps");

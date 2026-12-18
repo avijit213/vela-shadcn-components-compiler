@@ -82,6 +82,9 @@ importers:
       '@vela/compiler':
         specifier: link:../../../vela/packages/compiler/compiler
         version: link:../../../vela/packages/compiler/compiler
+      '@vela/shadcn-schema':
+        specifier: workspace:*
+        version: link:../schema
       typescript:
         specifier: 5.9.3
         version: 5.9.3
@@ -103,6 +106,8 @@ importers:
       vela:
         specifier: link:../../../vela/packages/vela
         version: link:../../../vela/packages/vela
+
+  packages/schema: {}
 
 packages:
 

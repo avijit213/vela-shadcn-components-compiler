@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@vela/compiler": "link:../../../vela/packages/compiler/compiler",
+    "@vela/shadcn-schema": "workspace:*",
     "typescript": "5.9.3"
   }
 }
