@@ -1,0 +1,142 @@
+/* A slider with two handles for a lowest and a highest value, in a small card.
+   It is two real range inputs laid over one ruled track; --lo and --hi are
+   where the handles sit, from 0 to 1. */
+.dh-range {
+  --accent: var(--dh-accent, #2563ff);
+  --line: color-mix(in srgb, var(--dh-fg, #171717) 9%, transparent);
+  --thumb: 1.25em;
+  width: 21em;
+  max-width: 100%;
+  padding: 0.95em 1.1em 0.85em;
+  border-radius: 0.9em;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px color-mix(in srgb, var(--dh-fg, #171717) 10%, transparent);
+  color: var(--dh-fg, #171717);
+  font-size: 1em;
+  line-height: 1.5;
+  text-align: left;
+}
+.dh-range p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+}
+.dh-range p span {
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.dh-range output {
+  padding: 0.1em 0.5em;
+  border-radius: 0.4em;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: color-mix(in srgb, var(--accent) 80%, var(--dh-fg, #171717));
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+/* The track, with the part between the handles filled. */
+.dh-range div {
+  position: relative;
+  height: var(--thumb);
+  margin: 1em 0 0.35em;
+}
+.dh-range div::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.2em) 0 auto;
+  height: 0.4em;
+  border-radius: 1em;
+  background: linear-gradient(
+    90deg,
+    var(--dh-well, #ededeb) calc(var(--lo) * (100% - var(--thumb)) + var(--thumb) / 2),
+    var(--accent) 0,
+    color-mix(in srgb, var(--accent) 84%, #fff) calc(var(--hi) * (100% - var(--thumb)) + var(--thumb) / 2),
+    var(--dh-well, #ededeb) 0
+  );
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.dh-range input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  outline: none;
+}
+.dh-range input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: none;
+}
+.dh-range input::-moz-range-track {
+  height: 100%;
+  background: none;
+}
+.dh-range input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    inset 0 0 0 0.3em #fff,
+    inset 0 0 0 1em var(--accent);
+  cursor: grab;
+  pointer-events: auto;
+  transition: scale 150ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.dh-range input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.1),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    inset 0 0 0 0.3em #fff,
+    inset 0 0 0 1em var(--accent);
+  cursor: grab;
+  pointer-events: auto;
+}
+.dh-range input:active::-webkit-slider-thumb {
+  scale: 0.92;
+  cursor: grabbing;
+}
+.dh-range input:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 2px;
+}
+.dh-range input:focus-visible::-moz-range-thumb {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 2px;
+}
+/* A ruler under the track, with the ends and the middle written out. */
+.dh-range p:last-child {
+  padding-top: 0.55em;
+  background: repeating-linear-gradient(90deg, var(--line) 0 1px, transparent 1px calc((100% - var(--thumb) - 1px) / 20)) calc(var(--thumb) / 2) 0 / calc(100% - var(--thumb)) 0.3em no-repeat;
+}
+.dh-range small {
+  color: var(--dh-faint, #8a8a8a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72em;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .dh-range {
+    --thumb: 1.75em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-range input::-webkit-slider-thumb {
+    transition: none;
+  }
+}

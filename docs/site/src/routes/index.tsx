@@ -78,8 +78,8 @@ export default function LandingPage(): Child {
             </a>
             <nav aria-label="Primary">
               <a href="#features">Features</a>
+              <a href="/components">Components (82)</a>
               <a href="/docs">Docs</a>
-              <a href="/docs?section=open-schema">Open Schema</a>
             </nav>
             <a class="dh-rim-btn" href="/docs">
               Read Docs →

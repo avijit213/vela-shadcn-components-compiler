@@ -70,7 +70,16 @@ export const hooksAndStateRule: NodeTransformRule = (node, ctx) => {
 
   if (ts.isIdentifier(node) && ctx.stateBindings.has(node.text)) {
     const p = node.parent;
+    if (ts.isShorthandPropertyAssignment(p) && p.name === node) {
+      return handled(
+        f.createPropertyAssignment(
+          node,
+          f.createCallExpression(f.createIdentifier(node.text), undefined, []),
+        ),
+      );
+    }
     const isDeclName =
+      (ts.isParameter(p) && p.name === node) ||
       (ts.isVariableDeclaration(p) && p.name === node) ||
       (ts.isBindingElement(p) && p.name === node) ||
       (ts.isPropertyAccessExpression(p) && p.name === node) ||

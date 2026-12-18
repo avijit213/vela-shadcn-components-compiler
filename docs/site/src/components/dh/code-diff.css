@@ -1,0 +1,383 @@
+/* A code change you can watch happen. The card is in one of three views, set by its
+   data-view: "before", "diff" or "after". Every line stays in the page the whole time;
+   a line that does not belong to the current view is folded to no height. */
+.dh-diff {
+  --dh-diff-add: #1fa35c;
+  --dh-diff-del: #e5484d;
+  --dh-diff-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  width: min(100%, 38em);
+  margin: 0;
+  padding: 0.3em;
+  border-radius: 1em;
+  background: color-mix(in srgb, var(--dh-fg, #171717) 5%, var(--dh-raised, #fff));
+  box-shadow: 0 0 0 0.5px color-mix(in srgb, var(--dh-fg, #171717) 14%, transparent);
+  color: var(--dh-fg, #171717);
+  font-size: 0.8125em;
+  text-align: left;
+}
+
+/* The bar: the file, how much changed, and the three views. */
+.dh-diff figcaption,
+.dh-diff footer {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.3em 0.3em 0.6em 0.55em;
+}
+.dh-diff-file {
+  display: inline-flex;
+  align-items: center;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.dh-diff-file span {
+  color: var(--dh-faint, #8a8a8a);
+}
+/* Your logo: a flat tile in your colour. Swap the drawing inside for your own mark. */
+.dh-diff-logo {
+  width: 1.85em;
+  height: 1.85em;
+  margin-right: 0.75em;
+  fill: var(--dh-accent, #2563ff);
+}
+
+/* How much changed: the two counts and five squares shared out between them. */
+.dh-diff-count {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.4em;
+  font-size: 0.88em;
+  font-variant-numeric: tabular-nums;
+}
+.dh-diff-count b,
+.dh-diff-count s {
+  color: var(--dh-diff-add);
+  font-weight: 500;
+  text-decoration: none;
+  opacity: 0;
+  filter: blur(3px);
+  transform: translateY(0.3em);
+  transition:
+    opacity 320ms var(--dh-diff-ease),
+    filter 320ms var(--dh-diff-ease),
+    transform 320ms var(--dh-diff-ease);
+}
+.dh-diff-count s {
+  color: var(--dh-diff-del);
+  transition-delay: 60ms;
+}
+.dh-diff-count span {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 0.25em;
+}
+.dh-diff-count i {
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 0.15em;
+  background: var(--dh-diff-add);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 300ms var(--dh-diff-ease),
+    transform 420ms cubic-bezier(0.3, 1.4, 0.4, 1);
+  transition-delay: calc(120ms + var(--dh-diff-turn) * 45ms);
+}
+.dh-diff-count i[data-del] {
+  background: var(--dh-diff-del);
+}
+.dh-diff:not([data-view="before"]) .dh-diff-count :is(b, s, i) {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* The views: a track with a raised pill that slides under the chosen one. */
+.dh-diff-views {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 0.2em;
+  border-radius: 0.7em;
+  background: color-mix(in srgb, var(--dh-fg, #171717) 6%, transparent);
+}
+.dh-diff-views::before {
+  content: "";
+  position: absolute;
+  top: 0.2em;
+  bottom: 0.2em;
+  left: 0.2em;
+  width: calc((100% - 0.4em) / 3);
+  border-radius: 0.5em;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--dh-fg, #171717) 14%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.12);
+  transition: transform 420ms cubic-bezier(0.3, 1.18, 0.4, 1);
+}
+.dh-diff[data-view="diff"] .dh-diff-views::before {
+  transform: translateX(100%);
+}
+.dh-diff[data-view="after"] .dh-diff-views::before {
+  transform: translateX(200%);
+}
+.dh-diff-views button {
+  position: relative;
+  height: 1.85em;
+  padding: 0 0.8em;
+  border: 0;
+  border-radius: 0.5em;
+  background: none;
+  color: var(--dh-muted, #5c5c5c);
+  font: inherit;
+  font-size: 0.92em;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    color 200ms var(--dh-diff-ease),
+    transform 150ms var(--dh-diff-ease);
+}
+.dh-diff-views button[aria-checked="true"] {
+  color: var(--dh-fg, #171717);
+}
+.dh-diff-views button:active {
+  transform: scale(0.96);
+}
+.dh-diff :is(button):focus-visible {
+  outline: 2px solid var(--dh-faint, #8a8a8a);
+  outline-offset: 1px;
+}
+
+/* The code, on a raised sheet inside the frame. Each line is a one-row grid, so its
+   height can be animated down to nothing. */
+.dh-diff ol {
+  margin: 0;
+  padding: 0.55em 0.4em;
+  border-radius: 0.7em;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--dh-fg, #171717) 16%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.08),
+    0 3px 4px -2px rgb(0 0 0 / 0.06);
+  list-style: none;
+  font: 0.92em / 1.8 "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.dh-diff li {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows 460ms var(--dh-diff-ease),
+    opacity 340ms var(--dh-diff-ease),
+    filter 340ms var(--dh-diff-ease),
+    background-color 340ms var(--dh-diff-ease);
+  /* Changed lines take their turn, top to bottom. */
+  transition-delay: calc(var(--dh-diff-turn, 0) * 40ms);
+}
+/* A run of changed lines reads as one rounded block. */
+.dh-diff li[data-edge~="top"] {
+  border-radius: 0.45em 0.45em 0 0;
+}
+.dh-diff li[data-edge~="bottom"] {
+  border-radius: 0 0 0.45em 0.45em;
+}
+.dh-diff li[data-edge="top bottom"] {
+  border-radius: 0.45em;
+}
+.dh-diff li > div {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+.dh-diff li code {
+  flex: 1;
+  padding-right: 0.8em;
+  font: inherit;
+  white-space: pre;
+}
+
+/* The gutter: a line's number, and a plus or minus while the diff is showing. A line
+   that moved has two numbers, and the one for the current view rolls into place. */
+.dh-diff li i {
+  position: relative;
+  flex: none;
+  width: 4.3em;
+  color: color-mix(in srgb, var(--dh-faint, #8a8a8a) 75%, transparent);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+.dh-diff li i::before,
+.dh-diff li i::after {
+  position: absolute;
+  right: 2.3em;
+  transition:
+    opacity 320ms var(--dh-diff-ease),
+    transform 320ms var(--dh-diff-ease),
+    filter 320ms var(--dh-diff-ease);
+}
+.dh-diff li i::before {
+  content: attr(data-before);
+}
+.dh-diff li i::after {
+  content: attr(data-after);
+}
+.dh-diff[data-view="before"] li[data-line="same"] i::after {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(0.6em);
+}
+.dh-diff:not([data-view="before"]) li[data-line="same"] i::before {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(-0.6em);
+}
+.dh-diff li:not([data-line="same"]) > div::before {
+  content: "+";
+  position: absolute;
+  left: 2.75em;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 300ms var(--dh-diff-ease),
+    transform 420ms cubic-bezier(0.3, 1.4, 0.4, 1);
+  transition-delay: calc(var(--dh-diff-turn, 0) * 40ms + 80ms);
+}
+.dh-diff li[data-line="del"] > div::before {
+  content: "−";
+}
+
+/* A line that is not part of this view: folded shut, faded and out of focus. */
+.dh-diff[data-view="before"] li[data-line="add"],
+.dh-diff[data-view="after"] li[data-line="del"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  filter: blur(4px);
+}
+
+/* The diff: removed lines in red, added lines in green, and the exact words that
+   changed marked more strongly. */
+.dh-diff[data-view="diff"] li[data-line="add"] {
+  background: color-mix(in srgb, var(--dh-diff-add) 10%, transparent);
+}
+.dh-diff[data-view="diff"] li[data-line="del"] {
+  background: color-mix(in srgb, var(--dh-diff-del) 8%, transparent);
+}
+.dh-diff[data-view="diff"] li[data-line="add"] :is(i, div)::before,
+.dh-diff[data-view="diff"] li[data-line="add"] i::after {
+  color: var(--dh-diff-add);
+}
+.dh-diff[data-view="diff"] li[data-line="del"] :is(i, div)::before {
+  color: var(--dh-diff-del);
+}
+.dh-diff[data-view="diff"] li > div::before {
+  opacity: 1;
+  transform: none;
+}
+/* What was removed steps back a little, so the new code reads first. */
+.dh-diff li[data-line="del"] code {
+  transition: opacity 340ms var(--dh-diff-ease);
+}
+.dh-diff[data-view="diff"] li[data-line="del"] code {
+  opacity: 0.62;
+}
+.dh-diff mark {
+  margin: 0 -0.2em;
+  padding: 0.12em 0.2em;
+  border-radius: 0.35em;
+  background: none;
+  color: inherit;
+  transition:
+    background-color 360ms var(--dh-diff-ease),
+    box-shadow 360ms var(--dh-diff-ease);
+  transition-delay: calc(var(--dh-diff-turn, 0) * 40ms + 160ms);
+}
+.dh-diff[data-view="diff"] li[data-line="add"] mark {
+  background: color-mix(in srgb, var(--dh-diff-add) 18%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dh-diff-add) 45%, transparent);
+}
+.dh-diff[data-view="diff"] li[data-line="del"] mark {
+  background: color-mix(in srgb, var(--dh-diff-del) 16%, transparent);
+  box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--dh-diff-del) 40%, transparent);
+}
+
+/* Colour for the code itself, kept quiet so the red and green do the talking. */
+.dh-diff [data-is="word"] {
+  color: color-mix(in oklab, var(--dh-accent, #2563ff) 78%, var(--dh-fg, #171717));
+}
+.dh-diff :is([data-is="text"], [data-is="number"]) {
+  color: var(--dh-muted, #5c5c5c);
+}
+
+/* Under the code: what the change was for, and a button to watch it again. */
+.dh-diff footer {
+  padding: 0.6em 0.3em 0.3em 0.6em;
+  color: var(--dh-muted, #5c5c5c);
+  font-size: 0.92em;
+}
+.dh-diff-note {
+  flex: 1;
+}
+.dh-diff footer code {
+  margin-left: 0.9em;
+  color: var(--dh-faint, #8a8a8a);
+  font: 0.94em "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+.dh-diff-replay {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  height: 2em;
+  padding: 0 0.8em 0 0.65em;
+  border: 0;
+  border-radius: 99em;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 0.5px color-mix(in srgb, var(--dh-fg, #171717) 16%, transparent),
+    0 1px 2px rgb(0 0 0 / 0.12);
+  color: var(--dh-fg, #171717);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 150ms var(--dh-diff-ease);
+}
+.dh-diff-replay:active {
+  transform: scale(0.96);
+}
+.dh-diff-replay svg {
+  transition: transform 500ms var(--dh-diff-ease);
+}
+.dh-diff-replay:active svg {
+  transform: rotate(-90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-diff *,
+  .dh-diff *::before,
+  .dh-diff *::after {
+    transition-duration: 150ms !important;
+    transition-delay: 0s !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .dh-diff-views::before {
+    transition: none !important;
+  }
+  .dh-diff[data-view="diff"] .dh-diff-views::before {
+    left: calc(0.2em + (100% - 0.4em) / 3);
+  }
+  .dh-diff[data-view="after"] .dh-diff-views::before {
+    left: calc(0.2em + (100% - 0.4em) * 2 / 3);
+  }
+}
+
+/* The preview's layout. */
+.dh-diff-stage {
+  display: grid;
+  place-items: center;
+  min-height: 400px;
+  padding: 16px 24px;
+  background: var(--dh-bg, #f7f7f6);
+  font-size: 15px;
+}

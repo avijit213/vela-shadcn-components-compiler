@@ -1,0 +1,45 @@
+.dh-eclipse {
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  min-height: 720px;
+  background: #05060a;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dh-eclipse-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* The drawing takes this colour. */
+  color: var(--dh-accent, #4f7dff);
+  pointer-events: none;
+}
+.dh-eclipse-content {
+  position: relative;
+  isolation: isolate;
+  padding: 32px;
+  text-align: center;
+}
+.dh-eclipse h1 {
+  margin: 0;
+  font-size: 44px;
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.04em;
+}
+.dh-eclipse p {
+  max-width: 360px;
+  margin: 14px auto 0;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 15px;
+}
+@media (max-width: 640px) {
+  .dh-eclipse h1 { font-size: 32px; }
+}
+.dh-eclipse-content {
+  margin-bottom: 14%;
+}

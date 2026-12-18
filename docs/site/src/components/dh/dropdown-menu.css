@@ -1,0 +1,275 @@
+/* A "more" button that opens a menu of actions beside the card, with a nested menu.
+   A menu is open while the button before it has aria-expanded="true".
+   The card and the room beside it are only there to show the menu in use. */
+.dh-drop-demo {
+  --accent: var(--dh-accent, #2563ff);
+  --line: color-mix(in srgb, var(--dh-fg, #171717) 9%, transparent);
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  container: dh-drop / inline-size;
+  width: min(524px, 100%);
+  min-height: 200px;
+  color: var(--dh-fg, #171717);
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+}
+.dh-drop-demo :is(p, dl, dd) {
+  margin: 0;
+}
+.dh-drop-card {
+  width: min(300px, 100%);
+  border-radius: 14px;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px color-mix(in srgb, var(--dh-fg, #171717) 10%, transparent);
+}
+.dh-drop-card header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 12px 12px 14px;
+}
+.dh-drop-card header > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 84%, #fff), var(--accent));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.3),
+    0 0 0 1px color-mix(in srgb, var(--accent) 78%, #000);
+  color: var(--dh-on-accent, #fff);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 500;
+}
+.dh-drop-card header p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.dh-drop-card header b {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+  letter-spacing: -0.015em;
+}
+.dh-drop-card header span {
+  color: var(--dh-muted, #5c5c5c);
+  font-size: 11px;
+  line-height: 16px;
+}
+.dh-drop-card dl {
+  padding: 2px 14px 6px;
+  border-top: 1px solid var(--line);
+}
+.dh-drop-card dl div {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+}
+.dh-drop-card dl div + div {
+  border-top: 1px solid var(--line);
+}
+.dh-drop-card dt {
+  color: var(--dh-muted, #5c5c5c);
+}
+.dh-drop-card dd em {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #1fa750 14%, transparent);
+  color: color-mix(in srgb, #1fa750 70%, var(--dh-fg, #171717));
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 500;
+}
+
+.dh-drop {
+  position: relative;
+  flex: none;
+}
+.dh-drop button {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.dh-drop svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: currentColor;
+}
+.dh-drop .dh-drop-trigger {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 7px;
+  color: var(--dh-faint, #8a8a8a);
+  transition:
+    transform 150ms var(--ease),
+    background-color 150ms var(--ease),
+    color 150ms var(--ease);
+}
+.dh-drop .dh-drop-trigger:active {
+  transform: scale(0.94);
+}
+.dh-drop .dh-drop-trigger[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--dh-fg, #171717) 8%, transparent);
+  color: var(--dh-fg, #171717);
+}
+.dh-drop .dh-drop-trigger:focus-visible {
+  box-shadow: 0 0 0 2px var(--dh-faint, #8a8a8a);
+}
+
+.dh-drop-menu {
+  position: absolute;
+  top: -4px;
+  left: calc(100% + 20px);
+  z-index: 10;
+  display: grid;
+  gap: 1px;
+  width: 200px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--dh-raised, #fff);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 2px color-mix(in srgb, var(--dh-fg, #171717) 10%, transparent),
+    0 14px 28px -14px color-mix(in srgb, var(--dh-fg, #171717) 28%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  transform: scale(0.97);
+  transform-origin: 0 0;
+  transition:
+    opacity 120ms var(--ease),
+    transform 120ms var(--ease),
+    visibility 0s 120ms;
+}
+.dh-drop [aria-expanded="true"] + .dh-drop-menu {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition-duration: 150ms, 150ms, 0s;
+  transition-delay: 0s;
+}
+.dh-drop-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  border-radius: 6px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  transition: background-color 150ms var(--ease);
+}
+.dh-drop-menu [role="menuitem"] > svg:first-child {
+  color: var(--dh-faint, #8a8a8a);
+}
+.dh-drop-menu [role="menuitem"] span {
+  flex: 1;
+}
+.dh-drop-menu [role="menuitem"]:focus-visible,
+.dh-drop-menu [role="menuitem"][aria-expanded="true"] {
+  background: color-mix(in srgb, var(--dh-fg, #171717) 6%, transparent);
+}
+.dh-drop-menu [data-kind="danger"],
+.dh-drop-menu [data-kind="danger"] > svg:first-child {
+  color: #d92d20;
+}
+.dh-drop-menu [data-kind="danger"]:focus-visible {
+  background: color-mix(in srgb, #d92d20 10%, transparent);
+}
+.dh-drop kbd {
+  display: grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 1px var(--line);
+  color: var(--dh-faint, #8a8a8a);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  line-height: 1;
+}
+.dh-drop hr {
+  width: auto;
+  height: 0;
+  margin: 3px -4px;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+/* The nested menu opens beside its item, over the card. */
+.dh-drop-sub {
+  position: relative;
+}
+.dh-drop-sub > .dh-drop-menu {
+  top: -4px;
+  right: calc(100% + 6px);
+  left: auto;
+  width: 164px;
+  transform-origin: 100% 0;
+}
+/* Covers the gap, so the pointer can cross to the nested menu without closing it. */
+.dh-drop-sub > .dh-drop-menu::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 10px;
+}
+.dh-drop .dh-drop-arrow {
+  width: 12px;
+  height: 12px;
+  color: var(--dh-faint, #8a8a8a);
+}
+
+/* With no room beside the card, the menu hangs from the button's right edge
+   and the nested menu opens under its item. */
+@container dh-drop (max-width: 480px) {
+  .dh-drop > .dh-drop-menu {
+    top: calc(100% + 6px);
+    right: 0;
+    left: auto;
+    transform-origin: 100% 0;
+  }
+  .dh-drop-sub > .dh-drop-menu {
+    top: calc(100% + 2px);
+    right: 8px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dh-drop .dh-drop-trigger:hover {
+    background: color-mix(in srgb, var(--dh-fg, #171717) 6%, transparent);
+    color: var(--dh-fg, #171717);
+  }
+  .dh-drop-menu [role="menuitem"]:hover {
+    background: color-mix(in srgb, var(--dh-fg, #171717) 6%, transparent);
+  }
+  .dh-drop-menu [data-kind="danger"]:hover {
+    background: color-mix(in srgb, #d92d20 10%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-drop-menu,
+  .dh-drop .dh-drop-trigger:active {
+    transform: none;
+  }
+}

@@ -1,0 +1,206 @@
+.dh-hero {
+  container-type: inline-size;
+  background: var(--dh-bg, #fff);
+  color: var(--dh-fg, #171717);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dh-hero a {
+  text-decoration: none;
+}
+.dh-hero a:not(.dh-button) {
+  color: inherit;
+}
+
+.dh-hero-scene {
+  position: relative;
+  overflow: hidden;
+  padding: 0 32px;
+  background: #0e0e11 url("/blocks/hero-dusk.jpg") 50% 78% / cover no-repeat;
+  color: #fff;
+}
+.dh-hero-scene::before,
+.dh-hero-scene::after {
+  content: "";
+  position: absolute;
+  inset: auto -2px -2px;
+  z-index: 2;
+  pointer-events: none;
+}
+.dh-hero-scene::before {
+  height: 300px;
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  -webkit-mask-image: linear-gradient(transparent, #000 60%);
+  mask-image: linear-gradient(transparent, #000 60%);
+}
+.dh-hero-scene::after {
+  --fade: var(--dh-bg, #fff);
+  height: 240px;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  -webkit-mask-image: linear-gradient(transparent, #000 55%);
+  mask-image: linear-gradient(transparent, #000 55%);
+  background: linear-gradient(
+    transparent 0%,
+    color-mix(in srgb, var(--fade) 6%, transparent) 22%,
+    color-mix(in srgb, var(--fade) 24%, transparent) 42%,
+    color-mix(in srgb, var(--fade) 55%, transparent) 62%,
+    color-mix(in srgb, var(--fade) 84%, transparent) 80%,
+    var(--fade) 94%
+  );
+}
+
+.dh-hero-nav {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+  max-width: 1000px;
+  height: 60px;
+  margin: 0 auto;
+  font-size: 13px;
+}
+.dh-hero-brand {
+  display: flex;
+  justify-self: start;
+}
+.dh-hero-logo {
+  display: block;
+  width: auto;
+  height: 20px;
+}
+.dh-hero-nav nav {
+  display: flex;
+  gap: 36px;
+  color: rgb(255 255 255 / 0.78);
+}
+.dh-hero-account {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 16px;
+  color: rgb(255 255 255 / 0.78);
+}
+.dh-hero-account,
+.dh-hero-body {
+  --dh-fg: #f4f4f5;
+  --dh-bg: #17171a;
+}
+.dh-hero-account .dh-button {
+  font-size: 13px;
+}
+
+.dh-hero-body {
+  position: relative;
+  z-index: 3;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 64px 0 60px;
+  text-align: center;
+}
+.dh-hero-body .dh-button {
+  margin-top: 28px;
+  font-size: 15px;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 10px 24px -8px rgb(0 0 0 / 0.5);
+}
+.dh-hero-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  margin: 0;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.05);
+  color: rgb(255 255 255 / 0.92);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.28);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+.dh-hero-tag::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.75;
+}
+.dh-hero h1 {
+  margin: 0;
+  font-size: 50px;
+  font-weight: 400;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.dh-hero-body > p {
+  max-width: 380px;
+  margin: 18px auto 0;
+  color: rgb(255 255 255 / 0.78);
+}
+
+.dh-hero-shot {
+  position: relative;
+  z-index: 1;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 5px 5px 0;
+  border-radius: 16px 16px 0 0;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1), 0 30px 80px -10px rgb(0 0 0 / 0.7);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.dh-hero-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px 12px 0 0;
+}
+.dh-hero-shot {
+  -webkit-mask-image: linear-gradient(#000 62%, transparent 98%);
+  mask-image: linear-gradient(#000 62%, transparent 98%);
+}
+
+.dh-hero-intro {
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+  padding: 74px max(32px, calc(50% - 250px)) 88px;
+  background: var(--dh-bg, #fff);
+}
+.dh-hero-intro .dh-hero-tag {
+  background: transparent;
+  color: var(--dh-muted, #5c5c5c);
+  box-shadow: inset 0 0 0 0.5px var(--dh-faint, #8a8a8a);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.dh-hero-intro p:not(.dh-hero-tag) {
+  margin-top: 20px;
+  margin-bottom: 0;
+  color: var(--dh-muted, #5c5c5c);
+  font-size: 20px;
+  line-height: 1.35;
+  letter-spacing: -0.015em;
+}
+
+@container (max-width: 720px) {
+  .dh-hero-scene { padding: 0 20px; }
+  .dh-hero-nav { grid-template-columns: 1fr auto; }
+  .dh-hero-nav nav,
+  .dh-hero-account > a:first-child { display: none; }
+  .dh-hero-body { padding: 44px 0 44px; }
+  .dh-hero h1 { font-size: 34px; }
+  .dh-hero-body .dh-button { height: 44px; }
+  .dh-hero-scene::before { height: 200px; }
+  .dh-hero-scene::after { height: 160px; }
+  .dh-hero-intro { padding: 50px max(20px, calc(50% - 250px)) 56px; }
+  .dh-hero-intro p:not(.dh-hero-tag) { font-size: 18px; }
+}

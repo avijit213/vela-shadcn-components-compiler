@@ -75,9 +75,14 @@ export default function DocsPage(): Child {
             </span>
             <span>Vela X shadcn Docs</span>
           </a>
-          <a href="/" class="text-sm text-[#9aa6be] hover:text-white">
-            ← Back to Landing
-          </a>
+          <div class="flex items-center gap-4 text-sm text-[#9aa6be]">
+            <a href="/components" class="hover:text-white">
+              Components (82)
+            </a>
+            <a href="/" class="hover:text-white">
+              ← Back to Landing
+            </a>
+          </div>
         </div>
       </header>
 
