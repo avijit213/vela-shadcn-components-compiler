@@ -1,0 +1,12 @@
+[workspace]
+resolver = "2"
+members = [
+  "crates/vela-react-core",
+  "crates/vela-react-napi",
+  "crates/vela-react-wasm",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"

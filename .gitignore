@@ -5,3 +5,6 @@ dist
 *.tsbuildinfo
 playwright-report
 test-results
+target
+packages/compiler/native/*.node
+packages/compiler/wasm/*.wasm

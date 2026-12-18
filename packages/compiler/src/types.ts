@@ -12,6 +12,8 @@ export interface CompileOptions {
   readonly filename?: string | undefined;
   readonly runtimeImport?: string | undefined;
   readonly adapter?: AdapterSchema | undefined;
+  /** Whether to prefer the Rust OXC compiler (`true` by default). Set `false` to force TS fallback. */
+  readonly useRust?: boolean | undefined;
   /** Optional `@vela/compiler` validation callback (runs client+server compile check). */
   readonly validateWithVela?: ((code: string, filename: string) => void) | undefined;
 }

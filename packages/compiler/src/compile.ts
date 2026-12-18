@@ -1,4 +1,5 @@
 import { type AdapterSchema, SHADCN_ADAPTER_SCHEMA } from "@vela/shadcn-schema";
+import { compileWithRust } from "./rust-bridge.ts";
 import { transformShadcnSource } from "./transforms/ast-transform.ts";
 import type { CompileOptions, CompileResult } from "./types.ts";
 import { type VelaShadcnPluginOptions, velaShadcnPlugin } from "./vite-plugin.ts";
@@ -12,7 +13,11 @@ export function compileShadcnComponent(sourceText: string, options?: CompileOpti
   const filename = options?.filename ?? "Component.tsx";
   const adapter = options?.adapter ?? SHADCN_ADAPTER_SCHEMA;
   const runtimeImport = options?.runtimeImport ?? adapter.runtimePackage;
-  const result = transformShadcnSource(sourceText, filename, runtimeImport, adapter);
+  const result =
+    options?.useRust === false
+      ? transformShadcnSource(sourceText, filename, runtimeImport, adapter)
+      : (compileWithRust(sourceText, filename, runtimeImport, adapter) ??
+        transformShadcnSource(sourceText, filename, runtimeImport, adapter));
 
   if (options?.validateWithVela) {
     options.validateWithVela(result.code, filename);

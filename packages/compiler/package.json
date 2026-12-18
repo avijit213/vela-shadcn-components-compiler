@@ -7,7 +7,8 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit",
+    "build:rust": "cargo build --manifest-path ../../Cargo.toml --release -p vela-react-napi && cargo build --manifest-path ../../Cargo.toml --release --target wasm32-unknown-unknown -p vela-react-wasm && mkdir -p native wasm && cp ../../target/release/libvela_react_napi.dylib native/vela-react.darwin-arm64.node && cp ../../target/wasm32-unknown-unknown/release/vela_react_wasm.wasm wasm/vela_react_wasm.wasm"
   },
   "dependencies": {
     "@vela/compiler": "link:../../../vela/packages/compiler/compiler",
