@@ -1,6 +1,7 @@
 import { type Child, createContext, Provider, type Signal, signal, useContext } from "vela";
 import { createSelect, type SelectController, type UiOption } from "vela/ui";
 import { cn } from "../cn.ts";
+import { useDismissableLayer } from "./shared.tsx";
 
 interface SelectBridge {
   readonly ctrl: SelectController;
@@ -20,9 +21,21 @@ export function Select(props: {
   const valSig = props.value ?? signal(props.defaultValue ?? props.options[0]?.value ?? "");
   const open = signal(false);
   const ctrl = createSelect({ options: props.options, value: valSig });
+  let rootRef: HTMLElement | undefined;
+  useDismissableLayer(
+    () => open(),
+    () => open.set(false),
+    () => rootRef,
+  );
   return (
     <Provider context={SelectCtx} value={{ ctrl, open, options: props.options }}>
-      <div data-slot="select" style="display:contents">
+      <div
+        ref={(el: HTMLElement) => {
+          rootRef = el;
+        }}
+        data-slot="select"
+        style="display:contents"
+      >
         {props.children}
       </div>
     </Provider>

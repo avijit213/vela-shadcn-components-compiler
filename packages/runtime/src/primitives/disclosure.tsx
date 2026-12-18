@@ -1,7 +1,7 @@
 import { type Child, createContext, Provider, type Signal, signal, useContext } from "vela";
 import { type AccordionController, createAccordion, createTabs, type TabsController } from "vela/ui";
 import { cn } from "../cn.ts";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import type { CommonPrimitiveProps } from "./shared.tsx";
 
 /* -------------------------------------------------------------------------- */
 /*                                    Tabs                                    */

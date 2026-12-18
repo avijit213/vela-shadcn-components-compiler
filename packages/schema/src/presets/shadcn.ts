@@ -242,6 +242,31 @@ export const SHADCN_ADAPTER_SCHEMA = defineAdapter({
           "DrawerClose",
         ],
       },
+      "react-hook-form": {
+        prefix: "Form",
+        exports: [
+          "useForm",
+          "Form",
+          "FormField",
+          "FormItem",
+          "FormLabel",
+          "FormControl",
+          "FormDescription",
+          "FormMessage",
+        ],
+      },
+      "react-day-picker": {
+        prefix: "Calendar",
+        exports: ["Calendar"],
+      },
+      "@tanstack/react-table": {
+        prefix: "DataTable",
+        exports: ["createDataTable"],
+      },
+      "embla-carousel-react": {
+        prefix: "Carousel",
+        exports: ["Carousel", "CarouselContent", "CarouselItem", "CarouselPrevious", "CarouselNext"],
+      },
     },
     iconPackages: {
       "lucide-react": {

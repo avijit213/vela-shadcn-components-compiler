@@ -9,6 +9,8 @@ import {
   resolveRegistryTree,
   type ScaffoldLibraryResult,
   scaffoldComponentLibrary,
+  THEME_PRESETS,
+  type ThemePresetName,
 } from "@vela/shadcn-registry";
 import {
   type AdapterSchema,
@@ -173,4 +175,74 @@ export function runCreateLib(
 /** Builds static shadcn-compatible `<name>.json` registry items from `src/components/`. */
 export function runBuildRegistry(rootDir: string): BuildRegistryResult {
   return buildStaticRegistry(rootDir);
+}
+
+/** Updates `src/styles/app.css` with a preset Tailwind v4 `@theme inline` palette. */
+export function runTheme(rootDir: string, preset: string): string {
+  if (!(preset in THEME_PRESETS)) {
+    throw new Error(
+      `Unknown theme preset "${preset}". Available: ${Object.keys(THEME_PRESETS).join(", ")}`,
+    );
+  }
+  const dest = join(resolve(rootDir), "src/styles/app.css");
+  mkdirSync(dirname(dest), { recursive: true });
+  writeFileSync(dest, generateShadcnThemeCss(preset as ThemePresetName), "utf8");
+  return dest;
+}
+
+export interface DiffEntry {
+  readonly path: string;
+  readonly status: "unchanged" | "modified" | "missing";
+}
+
+/** Compares local compiled components against upstream/adapter registry output. */
+export async function runDiff(
+  rootDir: string,
+  names: readonly string[],
+  options?: {
+    readonly registryUrl?: string | undefined;
+    readonly adapter?: string | AdapterSchema | undefined;
+  },
+): Promise<readonly DiffEntry[]> {
+  const root = resolve(rootDir);
+  const adapter = resolveAdapterOption(options?.adapter);
+  const items = await resolveRegistryTree(names, {
+    registryUrl: options?.registryUrl ?? adapter.registry.defaultUrl,
+  });
+  const stripRegex = adapter.registry.stripPathPrefix ? new RegExp(adapter.registry.stripPathPrefix) : null;
+  const entries: DiffEntry[] = [];
+
+  for (const item of items) {
+    for (const file of item.files) {
+      const cleanRel = stripRegex ? file.path.replace(stripRegex, "") : file.path;
+      const dest = join(root, "src/components", cleanRel);
+      if (!existsSync(dest)) {
+        entries.push({ path: dest, status: "missing" });
+        continue;
+      }
+      const compiled = compileShadcnComponent(file.content, {
+        filename: basename(file.path),
+        adapter,
+        runtimeImport: adapter.runtimePackage,
+      });
+      const current = readFileSync(dest, "utf8");
+      entries.push({
+        path: dest,
+        status: current.trim() === compiled.code.trim() ? "unchanged" : "modified",
+      });
+    }
+  }
+  return entries;
+}
+
+/** Re-compiles and updates installed components from the registry. */
+export async function runUpdate(
+  rootDir: string,
+  names: readonly string[],
+  options?: {
+    readonly registryUrl?: string | undefined;
+    readonly adapter?: string | AdapterSchema | undefined;
+  },
+): Promise<AddResult> {
+  return runAdd(rootDir, names, { ...options, force: true });
 }

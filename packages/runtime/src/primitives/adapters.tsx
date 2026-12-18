@@ -13,7 +13,7 @@ import { RadioGroupItem } from "./form.tsx";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./menu.tsx";
 import { PopoverContent, PopoverTrigger } from "./overlay.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "./select.tsx";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import type { CommonPrimitiveProps } from "./shared.tsx";
 
 /* -------------------------------------------------------------------------- */
 /*                     Headless UI & React Aria Aliases                       */

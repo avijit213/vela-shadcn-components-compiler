@@ -1,6 +1,6 @@
 import { type Child, createContext, Provider, useContext } from "vela";
 import { cn } from "../cn.ts";
-import { type CommonPrimitiveProps, useControlledValue } from "./shared.ts";
+import { type CommonPrimitiveProps, useControlledValue } from "./shared.tsx";
 
 /** Accessible `<label>` primitive compatible with `@radix-ui/react-label`. */
 export function Label(
@@ -43,13 +43,21 @@ export function Switch(
       disabled={props.disabled}
       data-slot={props["data-slot"] ?? "switch"}
       data-state={state.get() ? "checked" : "unchecked"}
+      style="min-width: 36px; min-height: 20px;"
       onClick={() => !props.disabled && state.set(!state.get())}
       class={cn(
-        "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
+        "inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent bg-input transition-colors data-[state=checked]:bg-primary",
         props.class ?? props.className,
       )}
     >
-      {props.children}
+      {props.children ?? (
+        <span
+          class={cn(
+            "pointer-events-none block size-4 rounded-full bg-background shadow-sm transition-transform",
+            state.get() ? "translate-x-4" : "translate-x-0",
+          )}
+        />
+      )}
     </button>
   );
 }

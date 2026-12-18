@@ -47,4 +47,36 @@ test.describe("Compiled shadcn/ui components on Vela + Tailwind v4", () => {
     expect(a11y.violations).toEqual([]);
     expect(errors).toEqual([]);
   });
+
+  test("renders /playground composites (Switch, Calendar, Command, DropdownMenu, Toaster) and passes axe a11y", async ({
+    page,
+  }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+
+    await page.goto("/playground");
+    await expect(page.getByRole("heading", { name: "Vela UI Composites Playground" })).toBeVisible();
+
+    const sw = page.getByRole("switch", { name: "Preview toggle" });
+    await expect(sw).toHaveAttribute("aria-checked", "false");
+    await sw.click();
+    await expect(sw).toHaveAttribute("aria-checked", "true");
+
+    await page.getByRole("button", { name: "20", exact: true }).click();
+    await expect(page.locator('[data-slot="selected-date"]')).toContainText("20");
+
+    await page.getByRole("button", { name: "Actions Menu" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
+    await page.getByRole("menuitem", { name: "Trigger Toast" }).click();
+    await expect(page.locator('[data-slot="toast"]')).toContainText("Action triggered");
+
+    const cmdInput = page.getByRole("textbox", { name: "Command search" });
+    await cmdInput.fill("set");
+    await expect(page.getByRole("option", { name: "Deploy" })).toBeHidden();
+    await expect(page.getByRole("option", { name: "Settings" })).toBeVisible();
+
+    const a11y = await new AxeBuilder({ page }).analyze();
+    expect(a11y.violations).toEqual([]);
+    expect(errors).toEqual([]);
+  });
 });

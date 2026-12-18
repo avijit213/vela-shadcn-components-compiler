@@ -8,7 +8,10 @@ import {
   runBuildRegistry,
   runCompileFile,
   runCreateLib,
+  runDiff,
   runInit,
+  runTheme,
+  runUpdate,
   runValidateSchema,
 } from "../src/index.ts";
 
@@ -51,7 +54,7 @@ describe("@vela/shadcn-cli", () => {
     }
   });
 
-  it("scaffolds a new Vela UI component library, validates its adapter schema, and builds a static registry", () => {
+  it("scaffolds a new Vela UI component library, validates its adapter schema, and builds a static registry", async () => {
     const dir = mkdtempSync(join(tmpdir(), "vela-ui-lib-"));
     try {
       const lib = runCreateLib(dir, { name: "@acme/vela-ui" });
@@ -68,6 +71,21 @@ describe("@vela/shadcn-cli", () => {
       expect(reg.items.map((i) => i.name)).toEqual(["button"]);
       expect(existsSync(join(dir, "dist/registry/button.json"))).toBe(true);
       expect(existsSync(join(dir, "dist/registry/index.json"))).toBe(true);
+
+      const cssPath = runTheme(dir, "rose");
+      expect(readFileSync(cssPath, "utf8")).toContain("oklch(0.586 0.222 17.585)");
+      expect(readFileSync(cssPath, "utf8")).toContain("@starting-style");
+
+      runInit(dir, { force: true });
+      await runAdd(dir, ["button"]);
+      const diffClean = await runDiff(dir, ["button"]);
+      expect(diffClean[0]?.status).toBe("unchanged");
+      writeFileSync(join(dir, "src/components/ui/button.tsx"), "// modified\n");
+      const diffModified = await runDiff(dir, ["button"]);
+      expect(diffModified[0]?.status).toBe("modified");
+      await runUpdate(dir, ["button"]);
+      const diffRestored = await runDiff(dir, ["button"]);
+      expect(diffRestored[0]?.status).toBe("unchanged");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,6 +1,6 @@
 import { type Child, createContext, Provider, type Signal, signal, useContext } from "vela";
 import { cn } from "../cn.ts";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import type { CommonPrimitiveProps } from "./shared.tsx";
 
 /** Accessible separator primitive compatible with `@radix-ui/react-separator`. */
 export function Separator(

@@ -1,5 +1,12 @@
 export { BUILTIN_REGISTRY } from "./builtin.ts";
-export { resolveRegistryTree } from "./fetch.ts";
+export {
+  BuiltinRegistrySource,
+  createRegistrySourceChain,
+  LocalDirectoryRegistrySource,
+  type RegistrySource,
+  RemoteRegistrySource,
+  resolveRegistryTree,
+} from "./fetch.ts";
 export {
   type BuildRegistryResult,
   buildStaticRegistry,
@@ -12,4 +19,9 @@ export {
   type RegistryFile,
   type RegistryItem,
 } from "./schema.ts";
-export { generateComponentsJson, generateShadcnThemeCss } from "./theme.ts";
+export {
+  generateComponentsJson,
+  generateShadcnThemeCss,
+  THEME_PRESETS,
+  type ThemePresetName,
+} from "./theme.ts";

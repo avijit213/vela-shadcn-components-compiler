@@ -1,12 +1,16 @@
 export {
   type AddResult,
+  type DiffEntry,
   type InitResult,
   resolveAdapterOption,
   runAdd,
   runBuildRegistry,
   runCompileFile,
   runCreateLib,
+  runDiff,
   runInit,
   runTestSchema,
+  runTheme,
+  runUpdate,
   runValidateSchema,
 } from "./commands.ts";

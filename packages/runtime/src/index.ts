@@ -57,6 +57,26 @@ export {
   TabPanels,
 } from "./primitives/adapters.tsx";
 export {
+  Calendar,
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  createDataTable,
+  type DataTableColumn,
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+  type FormValidator,
+  type UseFormResult,
+  useForm,
+} from "./primitives/complex.tsx";
+export {
   Command,
   CommandEmpty,
   CommandGroup,
@@ -227,5 +247,5 @@ export {
   SelectTrigger,
   SelectValue,
 } from "./primitives/select.tsx";
-export type { CommonPrimitiveProps } from "./primitives/shared.ts";
+export type { CommonPrimitiveProps } from "./primitives/shared.tsx";
 export { type AnyComponentProps, type ComponentProps, Primitive, Slot, type SlotProps } from "./slot.tsx";

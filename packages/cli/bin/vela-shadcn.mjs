@@ -5,8 +5,11 @@ import {
   runBuildRegistry,
   runCompileFile,
   runCreateLib,
+  runDiff,
   runInit,
   runTestSchema,
+  runTheme,
+  runUpdate,
   runValidateSchema,
 } from "../dist/index.mjs";
 
@@ -95,7 +98,35 @@ async function main() {
     console.error("Usage: vela-shadcn lib <create|build-registry> [dir]");
     process.exit(1);
   }
-  console.log("Usage: vela-shadcn <init|add|compile|schema|lib> [options]");
+  if (command === "theme") {
+    const [preset] = args;
+    if (!preset) {
+      console.error("Usage: vela-shadcn theme <zinc|slate|rose|blue|emerald>");
+      process.exit(1);
+    }
+    const out = runTheme(cwd, preset);
+    console.log(`✓ Applied "${preset}" theme to ${out}`);
+    return;
+  }
+  if (command === "diff") {
+    if (args.length === 0) {
+      console.error("Usage: vela-shadcn diff <component...>");
+      process.exit(1);
+    }
+    const entries = await runDiff(cwd, args, { registryUrl, adapter });
+    for (const e of entries) console.log(`${e.status.padEnd(10)} ${e.path}`);
+    return;
+  }
+  if (command === "update") {
+    if (args.length === 0) {
+      console.error("Usage: vela-shadcn update <component...>");
+      process.exit(1);
+    }
+    const res = await runUpdate(cwd, args, { registryUrl, adapter });
+    console.log(`✓ Updated ${res.components.join(", ")} (${res.writtenFiles.length} file(s))`);
+    return;
+  }
+  console.log("Usage: vela-shadcn <init|add|compile|schema|lib|theme|diff|update> [options]");
 }
 
 await main();

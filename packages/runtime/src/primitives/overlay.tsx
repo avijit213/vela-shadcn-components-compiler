@@ -1,7 +1,7 @@
 import { type Child, createContext, Provider, type Signal, signal, useContext } from "vela";
 import { createPopover, type PopoverController } from "vela/ui";
 import { cn } from "../cn.ts";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import { type CommonPrimitiveProps, useDismissableLayer } from "./shared.tsx";
 
 /* -------------------------------------------------------------------------- */
 /*                                  Popover                                   */
@@ -15,9 +15,21 @@ export function Popover(props: {
   readonly children?: Child;
 }): Child {
   const ctrl = createPopover({ open: props.open });
+  let rootRef: HTMLElement | undefined;
+  useDismissableLayer(
+    () => ctrl.open(),
+    () => ctrl.close(),
+    () => rootRef,
+  );
   return (
     <Provider context={PopoverCtx} value={ctrl}>
-      <div data-slot="popover" style="display:contents">
+      <div
+        ref={(el: HTMLElement) => {
+          rootRef = el;
+        }}
+        data-slot="popover"
+        style="display:contents"
+      >
         {props.children}
       </div>
     </Provider>

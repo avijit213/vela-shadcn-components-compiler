@@ -13,7 +13,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "./dialog.tsx";
-import type { CommonPrimitiveProps } from "./shared.ts";
+import type { CommonPrimitiveProps } from "./shared.tsx";
 
 /* -------------------------------------------------------------------------- */
 /*                               Sonner / Toast                               */
@@ -128,6 +128,7 @@ export function CommandList(props: CommonPrimitiveProps): Child {
   return (
     <div
       role="listbox"
+      aria-label={props["aria-label"] ?? "Command suggestions"}
       data-slot="command-list"
       class={cn("max-h-[300px] overflow-y-auto p-1", props.class ?? props.className)}
     >
