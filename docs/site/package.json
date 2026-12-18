@@ -1,0 +1,22 @@
+{
+  "name": "@vela/shadcn-docs",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vela dev --port 4100",
+    "build": "vela build",
+    "start": "vela start --port 4100"
+  },
+  "dependencies": {
+    "@vela/shadcn-runtime": "workspace:*",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "vela": "link:../../../vela/packages/vela"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.3",
+    "@vela/cli": "link:../../../vela/packages/tooling/cli",
+    "tailwindcss": "4.3.3",
+    "vite": "8.3.5"
+  }
+}
