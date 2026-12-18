@@ -54,7 +54,6 @@
       "!**/.vela",
       "!**/test-results",
       "!**/playwright-report",
-      "!**/docs/site/src/components/dh",
       "!**/packages/compiler/test/fixtures"
     ]
   }

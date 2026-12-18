@@ -11,7 +11,7 @@
     "lint:strict": "biome check --error-on-warnings .",
     "format": "biome format --write .",
     "format:check": "biome format .",
-    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/app --noEmit && tsc -p examples/dashboard --noEmit && tsc -p docs/site --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p e2e/app --noEmit && tsc -p examples/dashboard --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build": "pnpm -r --filter './packages/**' build",
