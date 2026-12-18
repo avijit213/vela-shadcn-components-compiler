@@ -6,6 +6,12 @@ import {
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
+  Checkbox,
+  Command,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
   cn,
   Dialog,
   DialogClose,
@@ -17,10 +23,13 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Switch,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
+  Toaster,
+  toast,
 } from "../src/index.ts";
 
 describe("@vela/shadcn-runtime", () => {
@@ -123,6 +132,59 @@ describe("@vela/shadcn-runtime", () => {
     if (eurItem instanceof HTMLElement) eurItem.click();
     await flush();
     expect(root.querySelector('[data-slot="select-value"]')?.textContent).toBe("EUR");
+
+    dispose();
+    root.remove();
+  });
+
+  it("renders Switch, Checkbox, Command filtering, and Toaster notifications", async () => {
+    const root = document.createElement("div");
+    document.body.appendChild(root);
+
+    const dispose = render(
+      () => (
+        <div>
+          <Switch aria-label="Dark mode" />
+          <Checkbox aria-label="Accept terms" />
+          <Command>
+            <CommandInput placeholder="Filter..." />
+            <CommandList>
+              <CommandGroup heading="Actions">
+                <CommandItem value="Billing">Billing</CommandItem>
+                <CommandItem value="Profile">Profile</CommandItem>
+              </CommandGroup>
+            </CommandList>
+          </Command>
+          <Toaster />
+        </div>
+      ),
+      root,
+    );
+
+    const sw = root.querySelector('[data-slot="switch"]');
+    expect(sw?.getAttribute("aria-checked")).toBe("false");
+    if (sw instanceof HTMLButtonElement) sw.click();
+    await flush();
+    expect(sw?.getAttribute("aria-checked")).toBe("true");
+
+    const cb = root.querySelector('[data-slot="checkbox"]');
+    if (cb instanceof HTMLButtonElement) cb.click();
+    await flush();
+    expect(cb?.getAttribute("aria-checked")).toBe("true");
+
+    const cmdInput = root.querySelector('[data-slot="command-input"]');
+    if (cmdInput instanceof HTMLInputElement) {
+      cmdInput.value = "prof";
+      cmdInput.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    await flush();
+    const items = root.querySelectorAll('[data-slot="command-item"]');
+    expect(items[0]?.hasAttribute("hidden")).toBe(true);
+    expect(items[1]?.hasAttribute("hidden")).toBe(false);
+
+    toast.success("Saved settings");
+    await flush();
+    expect(root.querySelector('[data-slot="toast"]')?.textContent).toContain("Saved settings");
 
     dispose();
     root.remove();

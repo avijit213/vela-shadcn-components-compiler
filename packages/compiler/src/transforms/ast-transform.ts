@@ -78,7 +78,16 @@ export function transformShadcnSource(
     let nsAlias: string | null = null;
     const bindings = stmt.importClause?.namedBindings;
     if (bindings && ts.isNamedImports(bindings)) {
-      for (const el of bindings.elements) named.push(el.name.text);
+      for (const el of bindings.elements) {
+        if (el.propertyName) {
+          named.push(el.propertyName.text);
+          if (stmt.moduleSpecifier.text in adapter.imports.namespacePackages) {
+            plan.radixAliases.set(el.name.text, stmt.moduleSpecifier.text);
+          }
+        } else {
+          named.push(el.name.text);
+        }
+      }
     } else if (bindings && ts.isNamespaceImport(bindings)) {
       nsAlias = bindings.name.text;
     }

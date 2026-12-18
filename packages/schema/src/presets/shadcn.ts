@@ -210,6 +210,38 @@ export const SHADCN_ADAPTER_SCHEMA = defineAdapter({
           "NavigationMenuIndicator",
         ],
       },
+      sonner: {
+        prefix: "Toaster",
+        exports: ["Toaster", "toast"],
+      },
+      cmdk: {
+        prefix: "Command",
+        exports: [
+          "Command",
+          "CommandInput",
+          "CommandList",
+          "CommandEmpty",
+          "CommandGroup",
+          "CommandItem",
+          "CommandSeparator",
+          "CommandShortcut",
+        ],
+      },
+      vaul: {
+        prefix: "Drawer",
+        exports: [
+          "Drawer",
+          "DrawerTrigger",
+          "DrawerPortal",
+          "DrawerOverlay",
+          "DrawerContent",
+          "DrawerHeader",
+          "DrawerFooter",
+          "DrawerTitle",
+          "DrawerDescription",
+          "DrawerClose",
+        ],
+      },
     },
     iconPackages: {
       "lucide-react": {

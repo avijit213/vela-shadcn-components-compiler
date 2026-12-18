@@ -99,4 +99,41 @@ describe("Multi-library adapter conformance & Vite plugin", () => {
     expect(transformed?.code).toContain('from "@vela/shadcn-runtime"');
     expect(transformed?.code).toContain("class={className}");
   });
+
+  it("compiles sonner, cmdk, and vaul composite shadcn components into valid Vela TSX", () => {
+    const src = `
+      "use client";
+      import { Command as CommandPrimitive } from "cmdk";
+      import { Drawer as DrawerPrimitive } from "vaul";
+      import { toast, Toaster } from "sonner";
+
+      export function CompositeDemo() {
+        return (
+          <div>
+            <DrawerPrimitive.Root>
+              <DrawerPrimitive.Trigger>Open Drawer</DrawerPrimitive.Trigger>
+              <DrawerPrimitive.Content className="p-4">
+                <CommandPrimitive.Input placeholder="Search..." />
+                <button type="button" onClick={() => toast.success("Done")}>Notify</button>
+              </DrawerPrimitive.Content>
+            </DrawerPrimitive.Root>
+            <Toaster />
+          </div>
+        );
+      }
+    `;
+
+    const result = compileShadcnComponent(src, {
+      filename: "CompositeDemo.tsx",
+      adapter: SHADCN_ADAPTER_SCHEMA,
+      validateWithVela: assertVelaValid,
+    });
+
+    expect(result.code).not.toContain('"cmdk"');
+    expect(result.code).not.toContain('"vaul"');
+    expect(result.code).not.toContain('"sonner"');
+    expect(result.code).toContain("<Drawer>");
+    expect(result.code).toContain("<CommandInput");
+    expect(result.code).toContain("<Toaster />");
+  });
 });
