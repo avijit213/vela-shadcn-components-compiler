@@ -2,32 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { compileShadcnComponent } from "@vela/shadcn-compiler";
 import { generateComponentsJson, generateShadcnThemeCss, resolveRegistryTree } from "@vela/shadcn-registry";
+import {
+  type AdapterSchema,
+  getBuiltinAdapter,
+  SHADCN_ADAPTER_SCHEMA,
+  validateAdapterSchema,
+} from "@vela/shadcn-schema";
 
 export interface InitResult {
   readonly createdFiles: readonly string[];
-}
-
-/**
- * Initializes a Vela project for shadcn/ui compatibility (`components.json`, `src/styles/app.css`,
- * and `src/lib/utils.ts`).
- */
-export function runInit(rootDir: string, options?: { readonly force?: boolean | undefined }): InitResult {
-  const root = resolve(rootDir);
-  const createdFiles: string[] = [];
-
-  const writeIfMissing = (relPath: string, content: string): void => {
-    const dest = join(root, relPath);
-    if (existsSync(dest) && !options?.force) return;
-    mkdirSync(dirname(dest), { recursive: true });
-    writeFileSync(dest, content, "utf8");
-    createdFiles.push(dest);
-  };
-
-  writeIfMissing("components.json", generateComponentsJson());
-  writeIfMissing("src/styles/app.css", generateShadcnThemeCss());
-  writeIfMissing("src/lib/utils.ts", `export { cn } from "@vela/shadcn-runtime";\n`);
-
-  return { createdFiles };
 }
 
 export interface AddResult {
@@ -35,9 +18,41 @@ export interface AddResult {
   readonly components: readonly string[];
 }
 
+/** Resolves an adapter preset name (`shadcn`, `headlessui`, `react-aria`) or JSON file path. */
+export function resolveAdapterOption(adapterOrPath?: string | AdapterSchema): AdapterSchema {
+  if (!adapterOrPath) return SHADCN_ADAPTER_SCHEMA;
+  if (typeof adapterOrPath !== "string") return validateAdapterSchema(adapterOrPath);
+  const builtin = getBuiltinAdapter(adapterOrPath);
+  if (builtin) return builtin;
+  const raw: unknown = JSON.parse(readFileSync(resolve(adapterOrPath), "utf8"));
+  return validateAdapterSchema(raw);
+}
+
 /**
- * Fetches shadcn/ui registry items, compiles them to Vela TSX via `@vela/shadcn-compiler`,
- * and writes them into `<root>/src/components/`.
+ * Initializes `components.json`, `src/lib/utils.ts`, and `src/styles/app.css` in a Vela project.
+ */
+export function runInit(rootDir: string, options?: { readonly force?: boolean | undefined }): InitResult {
+  const root = resolve(rootDir);
+  const files: ReadonlyArray<readonly [string, string]> = [
+    ["components.json", generateComponentsJson()],
+    ["src/lib/utils.ts", 'export { cn } from "@vela/shadcn-runtime";\n'],
+    ["src/styles/app.css", generateShadcnThemeCss()],
+  ];
+
+  const createdFiles: string[] = [];
+  for (const [rel, content] of files) {
+    const abs = join(root, rel);
+    if (existsSync(abs) && !options?.force) continue;
+    mkdirSync(dirname(abs), { recursive: true });
+    writeFileSync(abs, content, "utf8");
+    createdFiles.push(abs);
+  }
+  return { createdFiles };
+}
+
+/**
+ * Installs one or more components from the registry (using the active adapter's registry URL),
+ * compiles each file into Vela TSX, and writes them under `src/components/`.
  */
 export async function runAdd(
   rootDir: string,
@@ -46,21 +61,27 @@ export async function runAdd(
     readonly force?: boolean | undefined;
     readonly registryUrl?: string | undefined;
     readonly runtimeImport?: string | undefined;
+    readonly adapter?: string | AdapterSchema | undefined;
     readonly validateWithVela?: ((code: string, filename: string) => void) | undefined;
   },
 ): Promise<AddResult> {
   const root = resolve(rootDir);
-  const items = await resolveRegistryTree(names, { registryUrl: options?.registryUrl });
+  const adapter = resolveAdapterOption(options?.adapter);
+  const items = await resolveRegistryTree(names, {
+    registryUrl: options?.registryUrl ?? adapter.registry.defaultUrl,
+  });
   const writtenFiles: string[] = [];
+  const stripRegex = adapter.registry.stripPathPrefix ? new RegExp(adapter.registry.stripPathPrefix) : null;
 
   for (const item of items) {
     for (const file of item.files) {
-      const cleanRelPath = file.path.replace(/^registry\/[^/]+\//, "");
+      const cleanRelPath = stripRegex ? file.path.replace(stripRegex, "") : file.path;
       const dest = join(root, "src/components", cleanRelPath);
       if (existsSync(dest) && !options?.force) continue;
       const compiled = compileShadcnComponent(file.content, {
         filename: basename(file.path),
-        runtimeImport: options?.runtimeImport,
+        adapter,
+        runtimeImport: options?.runtimeImport ?? adapter.runtimePackage,
         validateWithVela: options?.validateWithVela,
       });
       mkdirSync(dirname(dest), { recursive: true });
@@ -80,13 +101,16 @@ export function runCompileFile(
   outPath?: string,
   options?: {
     readonly runtimeImport?: string | undefined;
+    readonly adapter?: string | AdapterSchema | undefined;
     readonly validateWithVela?: ((code: string, filename: string) => void) | undefined;
   },
 ): string {
+  const adapter = resolveAdapterOption(options?.adapter);
   const src = readFileSync(resolve(inputPath), "utf8");
   const result = compileShadcnComponent(src, {
     filename: basename(inputPath),
-    runtimeImport: options?.runtimeImport,
+    adapter,
+    runtimeImport: options?.runtimeImport ?? adapter.runtimePackage,
     validateWithVela: options?.validateWithVela,
   });
   if (outPath) {
@@ -95,4 +119,37 @@ export function runCompileFile(
     writeFileSync(dest, result.code, "utf8");
   }
   return result.code;
+}
+
+/**
+ * Validates an adapter schema JSON file or built-in preset name.
+ */
+export function runValidateSchema(schemaOrName: string): AdapterSchema {
+  return resolveAdapterOption(schemaOrName);
+}
+
+/**
+ * Tests an adapter schema by compiling a sample React TSX snippet and verifying zero React imports remain.
+ */
+export function runTestSchema(
+  schemaOrName: string,
+  sampleSource?: string,
+): {
+  readonly adapter: AdapterSchema;
+  readonly code: string;
+  readonly errors: readonly string[];
+} {
+  const adapter = resolveAdapterOption(schemaOrName);
+  const sample =
+    sampleSource ??
+    `import * as React from "${adapter.imports.reactPackage}";\nexport function Demo({ className }: React.HTMLAttributes<HTMLDivElement>) {\n  const [open, setOpen] = React.useState(false);\n  return <div className={className} onClick={() => setOpen(!open)}>{String(open)}</div>;\n}\n`;
+  const result = compileShadcnComponent(sample, { filename: "AdapterSmoke.tsx", adapter });
+  const errors: string[] = [];
+  if (result.code.includes(`from "${adapter.imports.reactPackage}"`)) {
+    errors.push(`Compiled output still imports "${adapter.imports.reactPackage}".`);
+  }
+  for (const diag of result.diagnostics) {
+    if (diag.level === "error") errors.push(`${diag.code}: ${diag.message}`);
+  }
+  return { adapter, code: result.code, errors };
 }

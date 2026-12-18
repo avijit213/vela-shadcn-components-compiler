@@ -72,6 +72,9 @@ importers:
       '@vela/shadcn-registry':
         specifier: workspace:*
         version: link:../registry
+      '@vela/shadcn-schema':
+        specifier: workspace:*
+        version: link:../schema
     devDependencies:
       '@vela/compiler':
         specifier: link:../../../vela/packages/compiler/compiler

@@ -13,7 +13,8 @@
   },
   "dependencies": {
     "@vela/shadcn-compiler": "workspace:*",
-    "@vela/shadcn-registry": "workspace:*"
+    "@vela/shadcn-registry": "workspace:*",
+    "@vela/shadcn-schema": "workspace:*"
   },
   "devDependencies": {
     "@vela/compiler": "link:../../../vela/packages/compiler/compiler"
