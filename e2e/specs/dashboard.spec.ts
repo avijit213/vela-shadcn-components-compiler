@@ -32,6 +32,11 @@ test.describe("Dashboard Mock Login & Console E2E", () => {
     await expect(page.getByRole("heading", { name: "Vela Cloud Console" })).toBeVisible();
     await expect(page.getByText("Signed in as Ada (ada@vela.dev) · Admin")).toBeVisible();
 
+    // Reload preserves authenticated session without flashing login or hydration errors
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "Vela Cloud Console" })).toBeVisible();
+    await expect(page.locator("#vela-error-overlay, .vela-dev-error")).toHaveCount(0);
+
     const consoleAxe = await new AxeBuilder({ page }).analyze();
     expect(consoleAxe.violations).toEqual([]);
 

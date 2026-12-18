@@ -32,6 +32,7 @@ import {
 import { Input } from "@/components/ui/input.tsx";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.tsx";
 import {
+  authReadySignal,
   hydrateSessionFromStorage,
   sessionSignal,
   signInMock,
@@ -180,9 +181,13 @@ export default function DashboardPage(): Child {
 
   return (
     <div>
-      {!sessionSignal() ? (
-        <LoginScreen />
-      ) : (
+      {!authReadySignal() && (
+        <div class="mx-auto flex min-h-[75vh] max-w-md items-center justify-center">
+          <p class="text-sm text-muted-foreground">Restoring workspace session...</p>
+        </div>
+      )}
+      {authReadySignal() && !sessionSignal() && <LoginScreen />}
+      {authReadySignal() && sessionSignal() && (
         <div class="space-y-8">
           <header class="flex flex-wrap items-center justify-between gap-4">
             <div>

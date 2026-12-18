@@ -37,12 +37,14 @@ function loadInitialSession(): MockSession | null {
 }
 
 export const sessionSignal = signal<MockSession | null>(null);
+export const authReadySignal = signal(false);
 
 export function hydrateSessionFromStorage(): void {
   const saved = loadInitialSession();
   if (saved) {
     sessionSignal.set(saved);
   }
+  authReadySignal.set(true);
 }
 
 export function signInMock(email: string, role: UserRole): MockSession {
